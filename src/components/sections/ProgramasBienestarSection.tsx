@@ -123,6 +123,12 @@ export function ProgramasBienestarSection({
     const listas = state.listasAsistencia.filter((l) => l.actividadId === actividadId);
     const asistentesCount = listas.reduce((acc, l) => acc + l.participantes.length, 0);
     const encuestas = state.respuestasEncuestas.filter((r) => r.actividadId === actividadId);
+    const informesCount = (state.informesActividad || []).filter(
+      (i) => i.actividadId === actividadId
+    ).length;
+    const evidenciasCount = (state.evidenciasActividad || []).filter(
+      (ev) => ev.actividadId === actividadId
+    ).length;
     const avg =
       encuestas.length > 0
         ? encuestas.reduce((acc, r) => {
@@ -133,6 +139,8 @@ export function ProgramasBienestarSection({
     return {
       asistentesCount,
       encuestasCount: encuestas.length,
+      informesCount,
+      evidenciasCount,
       promedioSatisfaccion: avg,
     };
   };
@@ -473,8 +481,13 @@ export function ProgramasBienestarSection({
                       </div>
 
                       <div className="space-y-3 border-t border-slate-100 pt-4">
-                        <div className="flex items-center justify-between text-xs text-slate-500 tabular-nums">
-                          <span>{metrics.asistentesCount} asistentes</span>
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 tabular-nums">
+                          <span>
+                            {metrics.asistentesCount} asistentes · {metrics.informesCount}{' '}
+                            {metrics.informesCount === 1 ? 'informe' : 'informes'} ·{' '}
+                            {metrics.evidenciasCount}{' '}
+                            {metrics.evidenciasCount === 1 ? 'foto' : 'fotos'}
+                          </span>
                           <span className="inline-flex items-center gap-1">
                             <BarChart3 className="h-3.5 w-3.5 text-[#D61F26]" />
                             {metrics.encuestasCount > 0
@@ -489,7 +502,7 @@ export function ProgramasBienestarSection({
                           onClick={() => setSelectedActividadId(act.id)}
                           className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F294A] px-4 py-2.5 text-xs font-bold text-[#FACC15] transition-colors hover:bg-[#D61F26] hover:text-white cursor-pointer"
                         >
-                          Abrir ficha completa (16 campos) →
+                          Abrir ficha, informe y evidencias →
                         </button>
                       </div>
                     </article>

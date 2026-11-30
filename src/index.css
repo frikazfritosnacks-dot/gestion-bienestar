@@ -69,6 +69,67 @@
   will-change: transform, opacity;
 }
 
+@keyframes frikaz-piggy-chip-reveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) rotate(0deg) scale(0.35);
+  }
+  14% {
+    opacity: 1;
+    transform: translate3d(calc(var(--chip-x, 60px) * 1.08), calc(var(--chip-y, -40px) * 1.08), 0)
+      rotate(calc(var(--chip-rot, 12deg) * 1.2)) scale(1.12);
+  }
+  24% {
+    opacity: 1;
+    transform: translate3d(var(--chip-x, 60px), var(--chip-y, -40px), 0)
+      rotate(var(--chip-rot, 12deg)) scale(1);
+  }
+  52% {
+    opacity: 1;
+    transform: translate3d(var(--chip-x, 60px), calc(var(--chip-y, -40px) - 7px), 0)
+      rotate(calc(var(--chip-rot, 12deg) + 6deg)) scale(1.03);
+  }
+  78% {
+    opacity: 1;
+    transform: translate3d(var(--chip-x, 60px), calc(var(--chip-y, -40px) - 2px), 0)
+      rotate(var(--chip-rot, 12deg)) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(var(--chip-x, 60px) * 1.04), calc(var(--chip-y, -40px) + 12px), 0)
+      rotate(calc(var(--chip-rot, 12deg) - 8deg)) scale(0.76);
+  }
+}
+
+@keyframes frikaz-piggy-chips-halo-pulse {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.5);
+  }
+  18% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+  75% {
+    opacity: 0.55;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.9);
+  }
+}
+
+.frikaz-piggy-chip-item {
+  animation: frikaz-piggy-chip-reveal 2.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.frikaz-piggy-chips-halo {
+  animation: frikaz-piggy-chips-halo-pulse 2.7s ease-out forwards;
+  will-change: transform, opacity;
+}
+
 /* Frikaz Official Mascot Articulated Alternating Walk (Arms + Legs + Torso + Head) & Hoof-Print Animations */
 @keyframes frikaz-piggy-leg-stride {
   0% {
@@ -634,15 +695,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *:not(.piggy-sprite-wrap):not(.piggy-limb):not(.piggy-left-arm):not(.piggy-right-arm):not(.piggy-left-leg):not(.piggy-right-leg):not(.piggy-torso):not(.piggy-head):not(.piggy-climbing-cutout):not(.piggy-seated-upper):not(.piggy-seated-left-leg):not(.piggy-seated-right-leg):not(.piggy-shadow-layer):not(.frikaz-hoof-print),
-  *:not(.piggy-sprite-wrap):not(.piggy-limb):not(.piggy-left-arm):not(.piggy-right-arm):not(.piggy-left-leg):not(.piggy-right-leg):not(.piggy-torso):not(.piggy-head):not(.piggy-climbing-cutout):not(.piggy-seated-upper):not(.piggy-seated-left-leg):not(.piggy-seated-right-leg):not(.piggy-shadow-layer):not(.frikaz-hoof-print)::before,
-  *:not(.piggy-sprite-wrap):not(.piggy-limb):not(.piggy-left-arm):not(.piggy-right-arm):not(.piggy-left-leg):not(.piggy-right-leg):not(.piggy-torso):not(.piggy-head):not(.piggy-climbing-cutout):not(.piggy-seated-upper):not(.piggy-seated-left-leg):not(.piggy-seated-right-leg):not(.piggy-shadow-layer):not(.frikaz-hoof-print)::after {
+  *:not(.piggy-sprite-wrap):not(.piggy-limb):not(.piggy-left-arm):not(.piggy-right-arm):not(.piggy-left-leg):not(.piggy-right-leg):not(.piggy-torso):not(.piggy-head):not(.piggy-climbing-cutout):not(.piggy-seated-upper):not(.piggy-seated-left-leg):not(.piggy-seated-right-leg):not(.piggy-shadow-layer):not(.frikaz-hoof-print):not(.frikaz-piggy-chip-item):not(.frikaz-piggy-chips-halo),
+  *:not(.piggy-sprite-wrap):not(.piggy-limb):not(.piggy-left-arm):not(.piggy-right-arm):not(.piggy-left-leg):not(.piggy-right-leg):not(.piggy-torso):not(.piggy-head):not(.piggy-climbing-cutout):not(.piggy-seated-upper):not(.piggy-seated-left-leg):not(.piggy-seated-right-leg):not(.piggy-shadow-layer):not(.frikaz-hoof-print):not(.frikaz-piggy-chip-item):not(.frikaz-piggy-chips-halo)::before,
+  *:not(.piggy-sprite-wrap):not(.piggy-limb):not(.piggy-left-arm):not(.piggy-right-arm):not(.piggy-left-leg):not(.piggy-right-leg):not(.piggy-torso):not(.piggy-head):not(.piggy-climbing-cutout):not(.piggy-seated-upper):not(.piggy-seated-left-leg):not(.piggy-seated-right-leg):not(.piggy-shadow-layer):not(.frikaz-hoof-print):not(.frikaz-piggy-chip-item):not(.frikaz-piggy-chips-halo)::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-  }
-
-  .frikaz-chip-particle {
-    display: none !important;
   }
 }

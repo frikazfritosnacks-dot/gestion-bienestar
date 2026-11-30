@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FrikazPiggyMascot, PiggyPose } from './FrikazPiggyMascot';
+import { PiggyFrikazChipsBurst } from './PiggyFrikazChipsBurst';
 
 export interface Point {
   x: number;
@@ -584,8 +585,11 @@ export function WalkingPiggyCompanion({ activeContextKey = 'inicio' }: WalkingPi
   const [pose, setPose] = useState<PiggyPose>('standing');
   const [onModalLayer, setOnModalLayer] = useState<boolean>(false);
   const [hoofPrints, setHoofPrints] = useState<HoofPrint[]>([]);
+  const [chipBounce, setChipBounce] = useState<boolean>(false);
+  const [chipsBurstId, setChipsBurstId] = useState<number>(0);
 
   const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const chipBounceTimerRef = useRef<number | null>(null);
   const livePosRef = useRef<Point>(initialPoint);
   const poseRef = useRef<PiggyPose>('standing');
   const currentSizeRef = useRef<PiggySize>(piggySize);
@@ -1367,20 +1371,47 @@ export function WalkingPiggyCompanion({ activeContextKey = 'inicio' }: WalkingPi
         data-piggy-pitch={pitchDeg}
         data-testid="frikaz-walking-companion"
         className={`pointer-events-none absolute left-0 top-0 select-none ${
-          onModalLayer ? 'z-[60]' : 'z-40'
+          onModalLayer ? 'z-[60]' : 'z-[45]'
         }`}
         style={{
           transform: `translate3d(${Math.round(initialPoint.x)}px, ${Math.round(initialPoint.y)}px, 0) translate(-50%, -91%)`,
           willChange: 'transform',
         }}
-        aria-hidden="true"
       >
-        <FrikazPiggyMascot
-          pose={pose}
-          facing={facing}
-          pitchDeg={pitchDeg}
-          size={piggySize}
+        <PiggyFrikazChipsBurst
+          burstId={chipsBurstId}
+          scale={piggySize === 'xs' ? 'sm' : piggySize}
         />
+
+        <button
+          type="button"
+          data-piggy-ignore="true"
+          data-piggy-interactive="true"
+          onClick={(e) => {
+            e.stopPropagation();
+            setChipsBurstId((prev) => prev + 1);
+            if (chipBounceTimerRef.current !== null) {
+              window.clearTimeout(chipBounceTimerRef.current);
+            }
+            setChipBounce(true);
+            chipBounceTimerRef.current = window.setTimeout(() => {
+              setChipBounce(false);
+              chipBounceTimerRef.current = null;
+            }, 340);
+          }}
+          aria-label="Presionar el marranito de Frikaz S.A.S. para hacer aparecer las papas"
+          title="¡Presiona el marranito de Frikaz!"
+          className={`pointer-events-auto relative z-40 block cursor-pointer touch-manipulation appearance-none rounded-full border-0 bg-transparent p-0 transition-transform duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FACC15] ${
+            chipBounce ? '-translate-y-1.5 scale-105' : 'hover:scale-[1.03]'
+          }`}
+        >
+          <FrikazPiggyMascot
+            pose={pose}
+            facing={facing}
+            pitchDeg={pitchDeg}
+            size={piggySize}
+          />
+        </button>
       </div>
     </>
   );

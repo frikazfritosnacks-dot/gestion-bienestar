@@ -20,6 +20,7 @@ import {
   ArticulatedPiggyLayers,
   loadArticulatedPiggyLayers,
 } from '../mascot/FrikazPiggyMascot';
+import { PiggyFrikazChipsBurst } from '../mascot/PiggyFrikazChipsBurst';
 
 const OFFICIAL_PIGGY_FALLBACK_SRC = '/assets/aistudio/image_a7cf5f49.png';
 
@@ -39,6 +40,7 @@ export function PausasActivasInteractive() {
     PAUSAS_ACTIVAS_EXERCISES[0].duracionSegundos
   );
   const [completedIds, setCompletedIds] = useState<string[]>([]);
+  const [chipsBurstId, setChipsBurstId] = useState(0);
   const timerRef = useRef<number | null>(null);
 
   const currentExercise = PAUSAS_ACTIVAS_EXERCISES[activeIndex];
@@ -223,11 +225,18 @@ export function PausasActivasInteractive() {
               </span>
             </div>
 
-            {/* Personaje oficial Frikaz articulado en 6 capas */}
-            <div className="my-4 flex flex-col items-center justify-center">
-              <div
-                className={`relative w-44 sm:w-52 aspect-[1123/1400] select-none ${stagePoseClass}`}
-                aria-label={`Mascota Frikaz demostrando: ${currentExercise.nombre}`}
+            {/* Personaje oficial Frikaz articulado en 6 capas (interactivo para hacer aparecer papitas) */}
+            <div className="relative my-4 flex flex-col items-center justify-center">
+              <PiggyFrikazChipsBurst burstId={chipsBurstId} scale="hero" />
+
+              <button
+                type="button"
+                data-piggy-ignore="true"
+                data-piggy-interactive="true"
+                onClick={() => setChipsBurstId((prev) => prev + 1)}
+                className={`relative z-40 w-44 sm:w-52 aspect-[1123/1400] select-none cursor-pointer touch-manipulation appearance-none border-0 bg-transparent p-0 transition-transform duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-[#FACC15] rounded-2xl ${stagePoseClass}`}
+                aria-label={`Mascota Frikaz demostrando: ${currentExercise.nombre}. Presiona para hacer aparecer las papas de Frikaz`}
+                title="¡Presiona el marranito de Frikaz!"
               >
                 {layers ? (
                   <div className="piggy-sprite-wrap relative h-full w-full drop-shadow-sm">
@@ -277,7 +286,7 @@ export function PausasActivasInteractive() {
                   />
                 )}
                 <div className="piggy-shadow-layer pointer-events-none mx-auto -mt-3 h-3 w-3/5 rounded-full bg-[#0F294A]/25 blur-[2px]" />
-              </div>
+              </button>
               <div className="mt-1 h-0.5 w-40 rounded-full bg-slate-200" />
             </div>
 

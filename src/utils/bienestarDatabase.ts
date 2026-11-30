@@ -1,14 +1,18 @@
 import {
   BienestarState,
+  EvidenciaFotograficaActividad,
+  InformeResultadoActividad,
   ListaAsistenciaActividad,
   RespuestaEncuesta,
 } from '../types/bienestar';
 
 const DB_NAME = 'FrikazBienestarDB';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE_APP = 'appState';
 const STORE_ENCUESTAS = 'encuestas';
 const STORE_ASISTENCIAS = 'asistencias';
+const STORE_INFORMES = 'informesActividad';
+const STORE_EVIDENCIAS = 'evidenciasActividad';
 
 function openDatabase(): Promise<IDBDatabase | null> {
   return new Promise((resolve) => {
@@ -28,6 +32,14 @@ function openDatabase(): Promise<IDBDatabase | null> {
         }
         if (!db.objectStoreNames.contains(STORE_ASISTENCIAS)) {
           db.createObjectStore(STORE_ASISTENCIAS, { keyPath: 'id' });
+        }
+        if (!db.objectStoreNames.contains(STORE_INFORMES)) {
+          const store = db.createObjectStore(STORE_INFORMES, { keyPath: 'id' });
+          store.createIndex('by_actividadId', 'actividadId', { unique: false });
+        }
+        if (!db.objectStoreNames.contains(STORE_EVIDENCIAS)) {
+          const store = db.createObjectStore(STORE_EVIDENCIAS, { keyPath: 'id' });
+          store.createIndex('by_actividadId', 'actividadId', { unique: false });
         }
       };
       request.onsuccess = () => resolve(request.result);
@@ -52,8 +64,23 @@ export interface IndexedDBWriteResult {
 }
 
 /**
+ * Crea una versión ligera del estado omitiendo los binarios base64 de evidencias
+ * fotográficas para evitar saturar localStorage (~5 MB), manteniendo todas las fotos
+ * reales en el almacén dedicado de IndexedDB.
+ */
+export function buildLightweightStateSnapshot(state: BienestarState): BienestarState {
+  return {
+    ...state,
+    evidenciasActividad: (state.evidenciasActividad || []).map((ev) => ({
+      ...ev,
+      dataUrl: '',
+    })),
+  };
+}
+
+/**
  * Persiste el estado integral y sincroniza las colecciones independientes de
- * Encuestas y Listas de Asistencia en IndexedDB para almacenamiento durable.
+ * Encuestas, Asistencias, Informes de Resultados y Evidencias Fotográficas en IndexedDB.
  */
 export async function persistStateToIndexedDB(
   state: BienestarState
@@ -73,10 +100,13 @@ export async function persistStateToIndexedDB(
 
   try {
     const tx = db.transaction(
-      [STORE_APP, STORE_ENCUESTAS, STORE_ASISTENCIAS],
+      [STORE_APP, STORE_ENCUESTAS, STORE_ASISTENCIAS, STORE_INFORMES, STORE_EVIDENCIAS],
       'readwrite'
     );
-    tx.objectStore(STORE_APP).put({ key: 'main', value: state });
+    tx.objectStore(STORE_APP).put({
+      key: 'main',
+      value: buildLightweightStateSnapshot(state),
+    });
 
     const encStore = tx.objectStore(STORE_ENCUESTAS);
     encStore.clear();
@@ -88,6 +118,20 @@ export async function persistStateToIndexedDB(
     asistStore.clear();
     for (const lista of state.listasAsistencia) {
       asistStore.put(lista);
+    }
+
+    const infStore = tx.objectStore(STORE_INFORMES);
+    infStore.clear();
+    for (const inf of state.informesActividad || []) {
+      infStore.put(inf);
+    }
+
+    const evStore = tx.objectStore(STORE_EVIDENCIAS);
+    evStore.clear();
+    for (const ev of state.evidenciasActividad || []) {
+      if (ev.dataUrl) {
+        evStore.put(ev);
+      }
     }
 
     return await new Promise<IndexedDBWriteResult>((resolve) => {
@@ -136,19 +180,28 @@ export async function loadAppStateFromIndexedDB(): Promise<BienestarState | null
 export async function loadRecordsFromIndexedDB(): Promise<{
   encuestas: RespuestaEncuesta[];
   asistencias: ListaAsistenciaActividad[];
+  informes: InformeResultadoActividad[];
+  evidencias: EvidenciaFotograficaActividad[];
 } | null> {
   const db = await openDatabase();
   if (!db) return null;
 
   try {
-    const tx = db.transaction([STORE_ENCUESTAS, STORE_ASISTENCIAS], 'readonly');
-    const [encuestas, asistencias] = await Promise.all([
+    const tx = db.transaction(
+      [STORE_ENCUESTAS, STORE_ASISTENCIAS, STORE_INFORMES, STORE_EVIDENCIAS],
+      'readonly'
+    );
+    const [encuestas, asistencias, informes, evidencias] = await Promise.all([
       txPromise<RespuestaEncuesta[]>(tx.objectStore(STORE_ENCUESTAS).getAll()),
       txPromise<ListaAsistenciaActividad[]>(tx.objectStore(STORE_ASISTENCIAS).getAll()),
+      txPromise<InformeResultadoActividad[]>(tx.objectStore(STORE_INFORMES).getAll()),
+      txPromise<EvidenciaFotograficaActividad[]>(tx.objectStore(STORE_EVIDENCIAS).getAll()),
     ]);
     return {
       encuestas: Array.isArray(encuestas) ? encuestas : [],
       asistencias: Array.isArray(asistencias) ? asistencias : [],
+      informes: Array.isArray(informes) ? informes : [],
+      evidencias: Array.isArray(evidencias) ? evidencias : [],
     };
   } catch {
     return null;

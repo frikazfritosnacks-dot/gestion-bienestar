@@ -19,6 +19,7 @@ import { ChipSvg } from '../ui/ChipGraphics';
 import { InstitutionalQualityBox } from '../ui/InstitutionalQualityBox';
 
 interface MatrizDetalladaSectionProps {
+  embedded?: boolean;
   onOpenFlowchart: () => void;
 }
 
@@ -34,7 +35,10 @@ const emptyStepForm = {
   isAdjustment: false,
 };
 
-export function MatrizDetalladaSection({ onOpenFlowchart }: MatrizDetalladaSectionProps) {
+export function MatrizDetalladaSection({
+  embedded = false,
+  onOpenFlowchart,
+}: MatrizDetalladaSectionProps) {
   const {
     state,
     updateMatrizMeta,
@@ -187,13 +191,18 @@ export function MatrizDetalladaSection({ onOpenFlowchart }: MatrizDetalladaSecti
   return (
     <div className="space-y-6">
       {/* Encabezado de identificación de la matriz */}
-      <section data-module-surface="true" className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+      <section
+        data-submodule-surface="true"
+        data-module-surface={embedded ? undefined : 'true'}
+        data-piggy-context="manual:matriz"
+        className="rounded-xl border border-slate-200 bg-white overflow-hidden"
+      >
         <div className="flex flex-col gap-3 border-b-2 border-[#FACC15] bg-[#FFFBEB] px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-lg font-extrabold text-[#0F294A]">
-                Matriz Detallada de Bienestar · {state.matrizMeta.empresa}
-              </h1>
+              <h2 className="text-lg font-extrabold uppercase tracking-tight text-[#0F294A] sm:text-xl">
+                MATRIZ DETALLADA DEL PLAN DE BIENESTAR
+              </h2>
               <ChipSvg variant="lisa" className="hidden sm:block h-5 w-5 shrink-0" />
             </div>
             <p className="text-xs text-[#0F294A]/80">
@@ -506,7 +515,7 @@ export function MatrizDetalladaSection({ onOpenFlowchart }: MatrizDetalladaSecti
       {/* Tabla editable de la Matriz Detallada */}
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-sm">
+          <table className="min-w-[960px] w-full border-collapse text-left text-sm">
             <thead>
               <tr className="border-b-2 border-[#FACC15] bg-[#0F294A] text-xs font-semibold text-white">
                 <th className="px-3 py-3 w-12 text-center">#</th>

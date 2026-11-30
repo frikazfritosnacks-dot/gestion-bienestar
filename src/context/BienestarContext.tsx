@@ -2,6 +2,8 @@ import React, { createContext, useContext, useEffect, useState, useCallback, use
 import {
   BienestarState,
   ConvenioItem,
+  EvidenciaFotograficaActividad,
+  InformeResultadoActividad,
   ListaAsistenciaActividad,
   ManualData,
   MatrizMetadata,
@@ -23,6 +25,7 @@ import {
   INITIAL_BIENESTAR_STATE,
 } from '../data/initialData';
 import {
+  buildLightweightStateSnapshot,
   loadAppStateFromIndexedDB,
   loadRecordsFromIndexedDB,
   persistStateToIndexedDB,
@@ -167,6 +170,17 @@ interface BienestarContextValue {
   addSeguimiento: (registro: Omit<RegistroSeguimiento, 'id'>) => void;
   updateSeguimiento: (registro: RegistroSeguimiento) => void;
   deleteSeguimiento: (id: string) => void;
+  // Informes de Resultados y Evidencias Fotográficas por Actividad
+  addInformeActividad: (
+    informe: Omit<InformeResultadoActividad, 'id' | 'numeroEjecucion' | 'fechaHoraRegistro'>
+  ) => { ok: boolean; error?: string; record?: InformeResultadoActividad };
+  updateInformeActividad: (informe: InformeResultadoActividad) => void;
+  deleteInformeActividad: (id: string) => void;
+  addEvidenciasActividad: (
+    evidencias: Array<Omit<EvidenciaFotograficaActividad, 'id' | 'fechaCarga'>>
+  ) => EvidenciaFotograficaActividad[];
+  updateEvidenciaActividad: (evidencia: EvidenciaFotograficaActividad, opts?: MutationOptions) => void;
+  deleteEvidenciaActividad: (id: string) => void;
   // Backup & Reset
   resetToInitial: () => void;
   importState: (rawJson: string) => boolean;
@@ -445,7 +459,12 @@ function loadInitialState(): BienestarState {
       responsablesPlan:
         parsed.responsablesPlan &&
         Array.isArray(parsed.responsablesPlan.responsabilidades) &&
-        parsed.responsablesPlan.responsabilidades.length > 0
+        parsed.responsablesPlan.responsabilidades.length > 0 &&
+        !(
+          cachedVersion < 5 &&
+          parsed.responsablesPlan.responsabilidades[0]?.texto ===
+            'Diagnosticar las necesidades de los trabajadores.'
+        )
           ? parsed.responsablesPlan
           : INITIAL_BIENESTAR_STATE.responsablesPlan,
       normograma: needsFullManualV2Upgrade
@@ -510,6 +529,8 @@ function loadInitialState(): BienestarState {
             }))
         : [],
       convenios: upgradedConvenios,
+      informesActividad: Array.isArray(parsed.informesActividad) ? parsed.informesActividad : [],
+      evidenciasActividad: Array.isArray(parsed.evidenciasActividad) ? parsed.evidenciasActividad : [],
     };
     if (!merged.wordSync || needsV4Upgrade) {
       merged.wordSync = {
@@ -533,6 +554,7 @@ function loadInitialState(): BienestarState {
 
 export function BienestarProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<BienestarState>(loadInitialState);
+  const [idbHydrated, setIdbHydrated] = useState(false);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
   const [saveError, setSaveError] = useState<string | null>(null);
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
@@ -557,8 +579,8 @@ export function BienestarProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([loadAppStateFromIndexedDB(), loadRecordsFromIndexedDB()]).then(
-      ([idbAppState, dbRecords]) => {
+    Promise.all([loadAppStateFromIndexedDB(), loadRecordsFromIndexedDB()])
+      .then(([idbAppState, dbRecords]) => {
         if (cancelled) return;
         setState((prev) => {
           let next = prev;
@@ -573,6 +595,10 @@ export function BienestarProvider({ children }: { children: React.ReactNode }) {
               ...prev,
               ...idbAppState,
               manualContentVersion: CURRENT_MANUAL_CONTENT_VERSION,
+              informesActividad: Array.isArray(idbAppState.informesActividad)
+                ? idbAppState.informesActividad
+                : prev.informesActividad,
+              evidenciasActividad: prev.evidenciasActividad,
             };
           }
           if (dbRecords) {
@@ -580,18 +606,59 @@ export function BienestarProvider({ children }: { children: React.ReactNode }) {
             const extraEnc = dbRecords.encuestas.filter((r) => !encIds.has(r.id));
             const asistIds = new Set(next.listasAsistencia.map((l) => l.id));
             const extraAsist = dbRecords.asistencias.filter((l) => !asistIds.has(l.id));
-            if (extraEnc.length > 0 || extraAsist.length > 0) {
-              next = {
-                ...next,
-                respuestasEncuestas: [...next.respuestasEncuestas, ...extraEnc],
-                listasAsistencia: [...next.listasAsistencia, ...extraAsist],
-              };
+
+            const infMap = new Map<string, InformeResultadoActividad>();
+            for (const inf of next.informesActividad || []) {
+              infMap.set(inf.id, inf);
             }
+            for (const inf of dbRecords.informes || []) {
+              const existing = infMap.get(inf.id);
+              if (!existing) {
+                infMap.set(inf.id, inf);
+              } else {
+                const existingTs = Date.parse(existing.ultimaActualizacionAt || existing.fechaHoraRegistro || '');
+                const idbTs = Date.parse(inf.ultimaActualizacionAt || inf.fechaHoraRegistro || '');
+                if (!Number.isNaN(idbTs) && (Number.isNaN(existingTs) || idbTs >= existingTs)) {
+                  infMap.set(inf.id, inf);
+                }
+              }
+            }
+
+            const evIdbMap = new Map<string, EvidenciaFotograficaActividad>();
+            for (const ev of dbRecords.evidencias || []) {
+              evIdbMap.set(ev.id, ev);
+            }
+            const mergedEvidenciasMap = new Map<string, EvidenciaFotograficaActividad>();
+            for (const ev of next.evidenciasActividad || []) {
+              const fromIdb = evIdbMap.get(ev.id);
+              if (fromIdb && fromIdb.dataUrl) {
+                mergedEvidenciasMap.set(ev.id, { ...ev, dataUrl: fromIdb.dataUrl });
+              } else if (ev.dataUrl) {
+                mergedEvidenciasMap.set(ev.id, ev);
+              }
+            }
+            for (const ev of dbRecords.evidencias || []) {
+              if (!mergedEvidenciasMap.has(ev.id) && ev.dataUrl) {
+                mergedEvidenciasMap.set(ev.id, ev);
+              }
+            }
+
+            next = {
+              ...next,
+              respuestasEncuestas: [...next.respuestasEncuestas, ...extraEnc],
+              listasAsistencia: [...next.listasAsistencia, ...extraAsist],
+              informesActividad: Array.from(infMap.values()),
+              evidenciasActividad: Array.from(mergedEvidenciasMap.values()),
+            };
           }
           return next;
         });
-      }
-    );
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIdbHydrated(true);
+        }
+      });
     return () => {
       cancelled = true;
     };
@@ -600,7 +667,6 @@ export function BienestarProvider({ children }: { children: React.ReactNode }) {
   const latestStateRef = useRef<BienestarState>(state);
   latestStateRef.current = state;
   const saveTimerRef = useRef<number | null>(null);
-  const isFirstRenderRef = useRef(true);
   const saveSeqRef = useRef(0);
   const lastErrorToastAtRef = useRef(0);
   const lastBudgetToastRef = useRef<{ itemId: string; at: number }>({ itemId: '', at: 0 });
@@ -616,7 +682,10 @@ export function BienestarProvider({ children }: { children: React.ReactNode }) {
       let localOk = false;
       let localErrMsg = '';
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify(buildLightweightStateSnapshot(snapshot))
+        );
         localOk = true;
       } catch (err) {
         localOk = false;
@@ -660,12 +729,7 @@ export function BienestarProvider({ children }: { children: React.ReactNode }) {
   }, [flushPersistence]);
 
   useEffect(() => {
-    if (isFirstRenderRef.current) {
-      isFirstRenderRef.current = false;
-      setSaveStatus('saving');
-      void flushPersistence(state);
-      return;
-    }
+    if (!idbHydrated) return;
     setSaveStatus('saving');
     if (saveTimerRef.current !== null) {
       window.clearTimeout(saveTimerRef.current);
@@ -673,7 +737,7 @@ export function BienestarProvider({ children }: { children: React.ReactNode }) {
     saveTimerRef.current = window.setTimeout(() => {
       saveTimerRef.current = null;
       void flushPersistence(latestStateRef.current);
-    }, 280);
+    }, 220);
 
     return () => {
       if (saveTimerRef.current !== null) {
@@ -681,7 +745,7 @@ export function BienestarProvider({ children }: { children: React.ReactNode }) {
         saveTimerRef.current = null;
       }
     };
-  }, [state, flushPersistence]);
+  }, [state, idbHydrated, flushPersistence]);
 
   useEffect(() => {
     const handleFlushOnExit = () => {
@@ -690,7 +754,10 @@ export function BienestarProvider({ children }: { children: React.ReactNode }) {
         saveTimerRef.current = null;
       }
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(latestStateRef.current));
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify(buildLightweightStateSnapshot(latestStateRef.current))
+        );
       } catch {
         // Handled by active save error feedback when app is open
       }
@@ -1576,6 +1643,116 @@ export function BienestarProvider({ children }: { children: React.ReactNode }) {
     notify('Registro de seguimiento eliminado.', 'info');
   };
 
+  const addInformeActividad = (
+    informe: Omit<InformeResultadoActividad, 'id' | 'numeroEjecucion' | 'fechaHoraRegistro'>
+  ): { ok: boolean; error?: string; record?: InformeResultadoActividad } => {
+    if (!informe.actividadId || !informe.fechaRealizacion.trim() || !informe.lugarRealizacion.trim()) {
+      const error = 'Diligencia la fecha y el lugar de realización antes de guardar el informe.';
+      notify(error, 'warning');
+      return { ok: false, error };
+    }
+    if (informe.horaInicio && informe.horaFin && informe.horaFin <= informe.horaInicio) {
+      const error = 'La hora de finalización debe ser posterior a la hora de inicio.';
+      notify(error, 'warning');
+      return { ok: false, error };
+    }
+
+    const existingForAct = (state.informesActividad || []).filter(
+      (i) => i.actividadId === informe.actividadId
+    );
+    const maxExec = existingForAct.reduce((max, item) => Math.max(max, item.numeroEjecucion || 0), 0);
+    const nowIso = new Date().toISOString();
+    const record: InformeResultadoActividad = {
+      ...informe,
+      id: `inf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      numeroEjecucion: maxExec + 1,
+      fechaHoraRegistro: nowIso,
+    };
+
+    setState((prev) =>
+      touch(prev, {
+        informesActividad: [record, ...(prev.informesActividad || [])],
+      })
+    );
+    notify(
+      `Informe de resultados (Ejecución #${record.numeroEjecucion}) guardado correctamente.`
+    );
+    return { ok: true, record };
+  };
+
+  const updateInformeActividad = (informe: InformeResultadoActividad) => {
+    const updated: InformeResultadoActividad = {
+      ...informe,
+      ultimaActualizacionAt: new Date().toISOString(),
+    };
+    setState((prev) =>
+      touch(prev, {
+        informesActividad: (prev.informesActividad || []).map((i) =>
+          i.id === updated.id ? updated : i
+        ),
+      })
+    );
+    notify('Informe de resultados actualizado y guardado.');
+  };
+
+  const deleteInformeActividad = (id: string) => {
+    setState((prev) =>
+      touch(prev, {
+        informesActividad: (prev.informesActividad || []).filter((i) => i.id !== id),
+      })
+    );
+    notify('Informe de resultados eliminado del historial.', 'info');
+  };
+
+  const addEvidenciasActividad = (
+    items: Array<Omit<EvidenciaFotograficaActividad, 'id' | 'fechaCarga'>>
+  ): EvidenciaFotograficaActividad[] => {
+    const nowMs = Date.now();
+    const created: EvidenciaFotograficaActividad[] = items.map((item, idx) => ({
+      ...item,
+      id: `evf-${nowMs}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+      fechaCarga: new Date(nowMs + idx).toISOString(),
+    }));
+
+    setState((prev) => {
+      const next = touch(prev, {
+        evidenciasActividad: [...created, ...(prev.evidenciasActividad || [])],
+      });
+      void persistStateToIndexedDB(next);
+      return next;
+    });
+
+    notify(
+      created.length === 1
+        ? 'Fotografía guardada como evidencia de la actividad.'
+        : `${created.length} fotografías guardadas como evidencias de la actividad.`
+    );
+    return created;
+  };
+
+  const updateEvidenciaActividad = (
+    evidencia: EvidenciaFotograficaActividad,
+    opts?: MutationOptions
+  ) => {
+    setState((prev) =>
+      touch(prev, {
+        evidenciasActividad: (prev.evidenciasActividad || []).map((ev) =>
+          ev.id === evidencia.id ? evidencia : ev
+        ),
+      })
+    );
+    if (!opts?.silent) notify('Descripción de la evidencia fotográfica actualizada.');
+  };
+
+  const deleteEvidenciaActividad = (id: string) => {
+    setState((prev) =>
+      touch(prev, {
+        evidenciasActividad: (prev.evidenciasActividad || []).filter((ev) => ev.id !== id),
+      })
+    );
+    notify('Evidencia fotográfica eliminada.', 'info');
+  };
+
   const resetToInitial = () => {
     setState(INITIAL_BIENESTAR_STATE);
     notify('Información restablecida a los documentos oficiales del Manual.', 'info');
@@ -1596,6 +1773,8 @@ export function BienestarProvider({ children }: { children: React.ReactNode }) {
       setState({
         ...INITIAL_BIENESTAR_STATE,
         ...parsed,
+        informesActividad: Array.isArray(parsed.informesActividad) ? parsed.informesActividad : [],
+        evidenciasActividad: Array.isArray(parsed.evidenciasActividad) ? parsed.evidenciasActividad : [],
         manualContentVersion: CURRENT_MANUAL_CONTENT_VERSION,
       });
       notify('Respaldo importado correctamente.');
@@ -1677,6 +1856,12 @@ export function BienestarProvider({ children }: { children: React.ReactNode }) {
         addSeguimiento,
         updateSeguimiento,
         deleteSeguimiento,
+        addInformeActividad,
+        updateInformeActividad,
+        deleteInformeActividad,
+        addEvidenciasActividad,
+        updateEvidenciaActividad,
+        deleteEvidenciaActividad,
         resetToInitial,
         importState,
         hasPendingWordSync,

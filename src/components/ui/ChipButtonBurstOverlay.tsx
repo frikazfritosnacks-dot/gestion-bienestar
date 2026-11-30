@@ -32,27 +32,40 @@ function createBurstParticles(
   originX: number,
   originY: number,
   buttonWidth: number,
-  isMobile: boolean
+  isMobile: boolean,
+  isPiggyMascot = false
 ): BurstParticle[] {
-  const isCompactButton = buttonWidth > 0 && buttonWidth < 46;
-  const count = isCompactButton ? 4 : isMobile ? 5 : 6;
+  const isCompactButton = !isPiggyMascot && buttonWidth > 0 && buttonWidth < 46;
+  const count = isPiggyMascot ? (isMobile ? 8 : 10) : isCompactButton ? 4 : isMobile ? 5 : 6;
 
   return Array.from({ length: count }, (_, idx) => {
     const spreadRatio = count > 1 ? idx / (count - 1) - 0.5 : 0; // -0.5 .. +0.5
     const jitter = ((idx * 17 + burstId * 13) % 15) - 7;
-    const dx = Math.round(spreadRatio * (isCompactButton ? 64 : 92) + jitter);
-    const jumpY = -(34 + ((idx * 11 + burstId * 7) % 30)); // -34px .. -63px upward
-    const fallY = 8 + ((idx * 9 + burstId * 5) % 18); // gentle drop below origin before vanishing
+    const dx = Math.round(
+      spreadRatio * (isPiggyMascot ? (isMobile ? 128 : 168) : isCompactButton ? 64 : 92) + jitter
+    );
+    const jumpY = isPiggyMascot
+      ? -(48 + ((idx * 13 + burstId * 9) % 38)) // -48px .. -85px upward over piggy
+      : -(34 + ((idx * 11 + burstId * 7) % 30)); // -34px .. -63px upward
+    const fallY = isPiggyMascot
+      ? 14 + ((idx * 9 + burstId * 5) % 24)
+      : 8 + ((idx * 9 + burstId * 5) % 18); // gentle drop below origin before vanishing
 
-    const sizePx = isCompactButton
-      ? 15 + ((idx + burstId) % 4)
-      : isMobile
-        ? 17 + ((idx * 3 + burstId) % 5)
-        : 18 + ((idx * 3 + burstId) % 6);
+    const sizePx = isPiggyMascot
+      ? isMobile
+        ? 20 + ((idx * 3 + burstId) % 6)
+        : 22 + ((idx * 3 + burstId) % 8)
+      : isCompactButton
+        ? 15 + ((idx + burstId) % 4)
+        : isMobile
+          ? 17 + ((idx * 3 + burstId) % 5)
+          : 18 + ((idx * 3 + burstId) % 6);
 
-    // 0.62s - 1.02s duration (+ 0-70ms delay => ~0.62s - 1.09s total)
-    const durationMs = 640 + ((idx * 89 + burstId * 53) % 380);
-    const delayMs = ((idx * 23 + burstId * 11) % 70);
+    // 0.62s - 1.08s duration (+ 0-70ms delay)
+    const durationMs = isPiggyMascot
+      ? 720 + ((idx * 89 + burstId * 53) % 360)
+      : 640 + ((idx * 89 + burstId * 53) % 380);
+    const delayMs = (idx * 23 + burstId * 11) % 70;
 
     const dir = spreadRatio === 0 ? (idx % 2 === 0 ? 1 : -1) : Math.sign(spreadRatio);
     const rotStart = ((idx * 29 + burstId * 17) % 40) - 20;
@@ -81,7 +94,7 @@ function createBurstParticles(
 
 /**
  * Capa global no bloqueante que detecta clics sobre cualquier botón de la aplicación
- * (navegación, formularios, tablas, modales) y dispara papitas fritas saltando desde su ubicación.
+ * y sobre el marranito de Frikaz S.A.S., disparando papitas fritas saltando desde su ubicación.
  */
 export function ChipButtonBurstOverlay() {
   const [bursts, setBursts] = useState<ChipBurst[]>([]);
@@ -90,6 +103,36 @@ export function ChipButtonBurstOverlay() {
   const timersRef = useRef<number[]>([]);
 
   useEffect(() => {
+    const spawnBurst = (
+      originX: number,
+      originY: number,
+      buttonWidth: number,
+      isPiggyMascot = false
+    ) => {
+      const vw = typeof window !== 'undefined' ? window.innerWidth : 1200;
+      const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
+      const clampedX = Math.max(24, Math.min(vw - 24, originX));
+      const clampedY = Math.max(24, Math.min(vh - 24, originY));
+
+      const burstId = nextIdRef.current++;
+      const isMobile = vw < 640;
+      const particles = createBurstParticles(
+        burstId,
+        clampedX,
+        clampedY,
+        buttonWidth,
+        isMobile,
+        isPiggyMascot
+      );
+
+      setBursts((prev) => [...prev.slice(-(MAX_ACTIVE_BURSTS - 1)), { id: burstId, particles }]);
+
+      const timer = window.setTimeout(() => {
+        setBursts((prev) => prev.filter((b) => b.id !== burstId));
+      }, 1220);
+      timersRef.current.push(timer);
+    };
+
     const handleGlobalClick = (event: MouseEvent) => {
       if (
         typeof window !== 'undefined' &&
@@ -112,6 +155,9 @@ export function ChipButtonBurstOverlay() {
         return;
       }
 
+      const isPiggyMascot = buttonEl.getAttribute('data-piggy-interactive') === 'true';
+      if (isPiggyMascot) return;
+
       const now = performance.now();
       if (now - lastClickAtRef.current < THROTTLE_MS) return;
       lastClickAtRef.current = now;
@@ -119,7 +165,7 @@ export function ChipButtonBurstOverlay() {
       const rect = buttonEl.getBoundingClientRect();
       if (rect.width === 0 && rect.height === 0) return;
 
-      // Posición exacta del clic dentro del botón (o centro superior si se activó con teclado)
+      // Posición exacta del clic dentro del botón o centro superior del marranito
       const hasPointerCoords =
         event.clientX > 0 &&
         event.clientY > 0 &&
@@ -128,31 +174,31 @@ export function ChipButtonBurstOverlay() {
         event.clientY >= rect.top - 4 &&
         event.clientY <= rect.bottom + 4;
 
-      const rawX = hasPointerCoords ? event.clientX : rect.left + rect.width / 2;
-      const rawY = hasPointerCoords
-        ? Math.min(event.clientY, rect.top + Math.min(rect.height * 0.45, 18))
-        : rect.top + Math.min(rect.height * 0.35, 14);
+      const rawX = isPiggyMascot
+        ? rect.left + rect.width / 2
+        : hasPointerCoords
+          ? event.clientX
+          : rect.left + rect.width / 2;
+      const rawY = isPiggyMascot
+        ? rect.top + rect.height * 0.42
+        : hasPointerCoords
+          ? Math.min(event.clientY, rect.top + Math.min(rect.height * 0.45, 18))
+          : rect.top + Math.min(rect.height * 0.35, 14);
 
-      const vw = typeof window !== 'undefined' ? window.innerWidth : 1200;
-      const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
-      const originX = Math.max(24, Math.min(vw - 24, rawX));
-      const originY = Math.max(24, Math.min(vh - 24, rawY));
+      spawnBurst(rawX, rawY, rect.width, isPiggyMascot);
+    };
 
-      const burstId = nextIdRef.current++;
-      const isMobile = vw < 640;
-      const particles = createBurstParticles(burstId, originX, originY, rect.width, isMobile);
-
-      setBursts((prev) => [...prev.slice(-(MAX_ACTIVE_BURSTS - 1)), { id: burstId, particles }]);
-
-      const timer = window.setTimeout(() => {
-        setBursts((prev) => prev.filter((b) => b.id !== burstId));
-      }, 1180);
-      timersRef.current.push(timer);
+    const handlePiggyCustomBurst = (event: Event) => {
+      const custom = event as CustomEvent<{ x: number; y: number; width?: number }>;
+      if (!custom.detail) return;
+      spawnBurst(custom.detail.x, custom.detail.y, custom.detail.width ?? 110, true);
     };
 
     document.addEventListener('click', handleGlobalClick, { capture: true, passive: true });
+    window.addEventListener('frikaz:piggy-chip-burst', handlePiggyCustomBurst);
     return () => {
       document.removeEventListener('click', handleGlobalClick, { capture: true });
+      window.removeEventListener('frikaz:piggy-chip-burst', handlePiggyCustomBurst);
       timersRef.current.forEach((t) => window.clearTimeout(t));
       timersRef.current = [];
     };
@@ -162,6 +208,7 @@ export function ChipButtonBurstOverlay() {
 
   return (
     <div
+      data-chip-burst-overlay="true"
       className="pointer-events-none fixed inset-0 z-[100] overflow-hidden select-none"
       aria-hidden="true"
     >
@@ -169,6 +216,7 @@ export function ChipButtonBurstOverlay() {
         burst.particles.map((p) => (
           <div
             key={p.id}
+            data-piggy-chip-particle="true"
             className="frikaz-chip-particle fixed"
             style={
               {

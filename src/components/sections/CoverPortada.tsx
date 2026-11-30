@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight, HeartHandshake, Smile, Sparkles, Sun } from 'lucide-react';
 import { FrikazPiggyMascot } from '../mascot/FrikazPiggyMascot';
+import { PiggyFrikazChipsBurst } from '../mascot/PiggyFrikazChipsBurst';
 import { PiggyHoofPrintSvg } from '../mascot/WalkingPiggyCompanion';
 import { ChipHeaderAccent, ChipSvg } from '../ui/ChipGraphics';
 
@@ -20,6 +21,9 @@ const FRIKAZ_LOGO_URL = '/assets/aistudio/image_44eb546f.png';
  */
 export function CoverPortada({ empresa, onStart }: CoverPortadaProps) {
   const [entering, setEntering] = useState(false);
+  const [chipBounce, setChipBounce] = useState(false);
+  const [chipsBurstId, setChipsBurstId] = useState(0);
+  const bounceTimerRef = useRef<number | null>(null);
 
   const handleStartClick = () => {
     if (entering) return;
@@ -146,7 +150,7 @@ export function CoverPortada({ empresa, onStart }: CoverPortadaProps) {
           transition={{ duration: 0.5, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
           className="relative flex flex-col items-center justify-center lg:col-span-6"
         >
-          <div className="relative flex w-full max-w-lg flex-col items-center justify-center rounded-[2rem] border-2 border-[#FDE047] bg-[#FFFBEB] px-8 py-10 shadow-md overflow-hidden">
+          <div className="relative flex w-full max-w-lg flex-col items-center justify-center rounded-[2rem] border-2 border-[#FDE047] bg-[#FFFBEB] px-8 py-10 shadow-md overflow-visible">
             {/* Acentos de papitas Frikaz */}
             <ChipSvg
               variant="ondulada"
@@ -184,7 +188,7 @@ export function CoverPortada({ empresa, onStart }: CoverPortadaProps) {
               </div>
             )}
 
-            {/* Cerdito oficial de Frikaz S.A.S. caminando con calma al iniciar */}
+            {/* Cerdito oficial de Frikaz S.A.S. caminando con calma al iniciar o interactivo al presionarlo */}
             <motion.div
               animate={
                 entering
@@ -194,7 +198,30 @@ export function CoverPortada({ empresa, onStart }: CoverPortadaProps) {
               transition={{ duration: 1.8, ease: 'easeInOut' }}
               className="relative z-10 py-2"
             >
-              <FrikazPiggyMascot isWalking={entering} facing="right" size="hero" />
+              <PiggyFrikazChipsBurst burstId={chipsBurstId} scale="hero" />
+
+              <button
+                type="button"
+                data-piggy-interactive="true"
+                onClick={() => {
+                  setChipsBurstId((prev) => prev + 1);
+                  if (bounceTimerRef.current !== null) {
+                    window.clearTimeout(bounceTimerRef.current);
+                  }
+                  setChipBounce(true);
+                  bounceTimerRef.current = window.setTimeout(() => {
+                    setChipBounce(false);
+                    bounceTimerRef.current = null;
+                  }, 340);
+                }}
+                aria-label="Presionar el marranito de Frikaz S.A.S. para hacer aparecer las papas"
+                title="¡Presiona el marranito de Frikaz!"
+                className={`relative z-40 cursor-pointer touch-manipulation appearance-none rounded-full border-0 bg-transparent p-0 transition-transform duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FACC15] ${
+                  chipBounce ? '-translate-y-2 scale-105' : 'hover:scale-[1.03]'
+                }`}
+              >
+                <FrikazPiggyMascot isWalking={entering} facing="right" size="hero" />
+              </button>
             </motion.div>
 
             {/* Sendero visual */}

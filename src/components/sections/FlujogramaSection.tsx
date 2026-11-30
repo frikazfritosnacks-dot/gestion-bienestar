@@ -10,6 +10,9 @@ import {
   X,
   Check,
   AlertCircle,
+  ZoomIn,
+  ZoomOut,
+  RotateCcw,
 } from 'lucide-react';
 import { useBienestar } from '../../context/BienestarContext';
 import { FlowchartSymbol, ProcessStep } from '../../types/bienestar';
@@ -19,17 +22,19 @@ import { ChipSvg } from '../ui/ChipGraphics';
 import { InstitutionalQualityBox } from '../ui/InstitutionalQualityBox';
 
 interface FlujogramaSectionProps {
+  embedded?: boolean;
   onOpenMatriz: () => void;
 }
 
 const SYMBOLS: FlowchartSymbol[] = ['oval', 'rectangle', 'diamond', 'document', 'cylinder'];
 
-export function FlujogramaSection({ onOpenMatriz }: FlujogramaSectionProps) {
+export function FlujogramaSection({ embedded = false, onOpenMatriz }: FlujogramaSectionProps) {
   const { state, addProcessStep, updateProcessStep, deleteProcessStep } = useBienestar();
 
   const [selectedId, setSelectedId] = useState<string | null>(state.proceso[0]?.id ?? null);
   const [simulatedBranch, setSimulatedBranch] = useState<Record<string, 'yes' | 'no'>>({});
   const [editMode, setEditMode] = useState(false);
+  const [zoomPercent, setZoomPercent] = useState<number>(100);
 
   const [editingStep, setEditingStep] = useState<ProcessStep | null>(null);
   const editingStepOriginalRef = useRef<ProcessStep | null>(null);
@@ -244,18 +249,22 @@ export function FlujogramaSection({ onOpenMatriz }: FlujogramaSectionProps) {
   return (
     <div className="space-y-6">
       {/* Barra superior y Caja de Calidad del Flujograma */}
-      <div data-module-surface="true" className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+      <div
+        data-submodule-surface="true"
+        data-module-surface={embedded ? undefined : 'true'}
+        data-piggy-context="manual:flujograma"
+        className="space-y-4 rounded-xl border border-slate-200 bg-white p-5"
+      >
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-lg font-extrabold text-[#0F294A]">
-                Flujograma del Procedimiento · {state.matrizMeta.empresa}
-              </h1>
+              <h2 className="text-lg font-extrabold uppercase tracking-tight text-[#0F294A] sm:text-xl">
+                FLUJOGRAMA DEL PLAN DE BIENESTAR
+              </h2>
               <ChipSvg variant="chip" className="hidden sm:block h-5 w-5 shrink-0" />
             </div>
             <p className="text-xs text-slate-600">
-              Integrado en tiempo real con la Matriz Detallada ({state.matrizMeta.codigo || 'Pendiente'}) · Haz clic
-              en cualquier nodo para consultar o editar su ruta.
+              {state.matrizMeta.empresa} · Integrado en tiempo real con la Matriz Detallada ({state.matrizMeta.codigo || 'Pendiente'}) · Haz clic en cualquier nodo para consultar o editar su ruta.
             </p>
           </div>
 
@@ -321,22 +330,70 @@ export function FlujogramaSection({ onOpenMatriz }: FlujogramaSectionProps) {
         />
       </div>
 
-      {/* Leyenda de simbología */}
-      <div className="flex flex-wrap items-center gap-4 rounded-xl border border-slate-200 bg-white px-5 py-3 text-xs text-[#0F294A]">
-        <span className="font-bold text-[#0F294A]">Convenciones:</span>
-        {SYMBOLS.map((sym) => (
-          <div key={sym} className="flex items-center gap-2">
-            <SymbolGraphic symbol={sym} size="sm" />
-            <span>{SYMBOL_LABELS[sym]}</span>
-          </div>
-        ))}
+      {/* Leyenda de simbología + Controles de Zoom */}
+      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3 text-xs text-[#0F294A] lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-wrap items-center gap-4">
+          <span className="font-bold text-[#0F294A]">Convenciones:</span>
+          {SYMBOLS.map((sym) => (
+            <div key={sym} className="flex items-center gap-2">
+              <SymbolGraphic symbol={sym} size="sm" />
+              <span>{SYMBOL_LABELS[sym]}</span>
+            </div>
+          ))}
+        </div>
+
+        <div
+          className="flex items-center gap-1.5 self-start rounded-lg border border-slate-200 bg-slate-50 p-1 lg:self-auto shrink-0"
+          aria-label="Controles de zoom del flujograma"
+        >
+          <button
+            type="button"
+            data-piggy-ignore="true"
+            onClick={() => setZoomPercent((z) => Math.max(70, z - 15))}
+            disabled={zoomPercent <= 70}
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-white text-[#0F294A] hover:bg-[#FEF9C3] disabled:opacity-40 cursor-pointer"
+            title="Alejar flujograma"
+            aria-label="Alejar flujograma"
+          >
+            <ZoomOut className="h-3.5 w-3.5" />
+          </button>
+          <span className="min-w-[48px] text-center font-mono text-xs font-bold text-[#0F294A] tabular-nums">
+            {zoomPercent}%
+          </span>
+          <button
+            type="button"
+            data-piggy-ignore="true"
+            onClick={() => setZoomPercent((z) => Math.min(130, z + 15))}
+            disabled={zoomPercent >= 130}
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-white text-[#0F294A] hover:bg-[#FEF9C3] disabled:opacity-40 cursor-pointer"
+            title="Acercar flujograma"
+            aria-label="Acercar flujograma"
+          >
+            <ZoomIn className="h-3.5 w-3.5" />
+          </button>
+          {zoomPercent !== 100 && (
+            <button
+              type="button"
+              data-piggy-ignore="true"
+              onClick={() => setZoomPercent(100)}
+              className="inline-flex h-7 items-center gap-1 rounded-md bg-white px-2 text-[11px] font-semibold text-[#D61F26] hover:bg-[#FEE2E2] cursor-pointer"
+              title="Restablecer zoom al 100%"
+            >
+              <RotateCcw className="h-3 w-3" />
+              100%
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Área principal: Diagrama vertical + Panel lateral de detalle / edición */}
-      <div className="grid grid-cols-1 gap-6 pt-12 xl:grid-cols-12 items-start">
-        {/* Canvas vertical del Flujograma */}
-        <div className="xl:col-span-8 rounded-xl border border-slate-200 bg-[#F8FAFC] p-5 sm:p-8 overflow-x-auto">
-          <div className="mx-auto flex min-w-[320px] max-w-3xl flex-col items-center">
+      <div className="grid grid-cols-1 gap-6 pt-4 xl:grid-cols-12 items-start">
+        {/* Canvas vertical del Flujograma con zoom y desplazamiento interno controlado */}
+        <div className="xl:col-span-8 rounded-xl border border-slate-200 bg-[#F8FAFC] p-5 sm:p-8 overflow-auto">
+          <div
+            className="mx-auto flex min-w-[320px] max-w-3xl flex-col items-center transition-all duration-150"
+            style={zoomPercent !== 100 ? { zoom: `${zoomPercent}%` } : undefined}
+          >
             {mainSpineSteps.map((step, index) => {
               const isSelected = selectedId === step.id;
               const noTargetNode =

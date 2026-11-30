@@ -16,6 +16,10 @@ import { useBienestar } from '../../context/BienestarContext';
 import { ManualSubSectionId } from '../../types/bienestar';
 import { NormogramaManager } from '../manual/NormogramaManager';
 import { TerminologiaManager } from '../manual/TerminologiaManager';
+import { ResponsablesPlanSection } from './ResponsablesPlanSection';
+import { FlujogramaSection } from './FlujogramaSection';
+import { MatrizDetalladaSection } from './MatrizDetalladaSection';
+import { PlanSubTab } from './ProgramasBienestarSection';
 import { ConfirmModal } from '../ui/ConfirmModal';
 import { ChipSvg } from '../ui/ChipGraphics';
 import { InstitutionalQualityBox } from '../ui/InstitutionalQualityBox';
@@ -27,20 +31,28 @@ import {
 interface ManualSectionProps {
   activeSubTab: ManualSubSectionId;
   onChangeSubTab: (tab: ManualSubSectionId) => void;
+  onNavigateToProgramas?: (tab?: PlanSubTab) => void;
 }
 
 const SUB_TABS: Array<{ id: ManualSubSectionId; label: string }> = [
   { id: 'introduccion', label: '1. Introducción' },
   { id: 'objetivos', label: '2. Objetivos' },
-  { id: 'justificacion', label: '3. Justificación' },
+  { id: 'responsables', label: '3. Responsables' },
   { id: 'alcance', label: '4. Alcance' },
-  { id: 'normograma', label: '5. Normograma' },
-  { id: 'terminologia', label: '6. Terminología' },
+  { id: 'justificacion', label: '5. Justificación' },
+  { id: 'normograma', label: '6. Normograma' },
+  { id: 'flujograma', label: '7. Flujograma' },
+  { id: 'matriz', label: '8. Matriz detallada' },
+  { id: 'terminologia', label: '9. Terminología' },
 ];
 
 type EditableManualTextField = 'introduccion' | 'objetivoGeneral' | 'justificacion' | 'alcance';
 
-export function ManualSection({ activeSubTab, onChangeSubTab }: ManualSectionProps) {
+export function ManualSection({
+  activeSubTab,
+  onChangeSubTab,
+  onNavigateToProgramas,
+}: ManualSectionProps) {
   const {
     state,
     updatePortada,
@@ -97,7 +109,7 @@ export function ManualSection({ activeSubTab, onChangeSubTab }: ManualSectionPro
       anchor.click();
       URL.revokeObjectURL(url);
       notify(
-        'Manual de Procedimiento completo (.docx) descargado con Portada, Introducción, Objetivos, Alcance, Justificación, Normograma, Flujograma, Matriz Detallada y Terminología.'
+        'Manual de Procedimiento completo (.docx) descargado con los 9 apartados: Introducción, Objetivos, Responsables, Alcance, Justificación, Normograma, Flujograma, Matriz Detallada y Terminología.'
       );
     } catch {
       notify('No fue posible generar el archivo Word. Inténtalo nuevamente.', 'warning');
@@ -537,7 +549,7 @@ export function ManualSection({ activeSubTab, onChangeSubTab }: ManualSectionPro
               <div className="rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5">
                 <p className="text-[11px] font-semibold text-slate-500">Contenido del manual</p>
                 <p className="mt-0.5 font-mono text-xs font-bold text-[#0F294A] tabular-nums">
-                  {state.normograma.length} normas · {state.terminologia.length} términos
+                  9 apartados · {state.proceso.length} etapas · {state.normograma.length} normas
                 </p>
               </div>
               <div className="rounded-lg border border-slate-200/80 bg-white px-3.5 py-2.5">
@@ -588,10 +600,13 @@ export function ManualSection({ activeSubTab, onChangeSubTab }: ManualSectionPro
         )}
       </section>
 
-      {/* Navegación interna del Manual: 6 subapartados definitivos */}
-      <div className="overflow-x-auto pb-1">
+      {/* Navegación interna del Manual: 9 apartados ordenados sin saturar */}
+      <nav
+        aria-label="Navegación interna del Manual de Bienestar"
+        className="rounded-xl border border-slate-200 bg-white p-2 shadow-2xs"
+      >
         <div
-          className="inline-flex min-w-full items-center gap-1 rounded-xl border border-slate-200 bg-white p-1.5"
+          className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-9"
           role="tablist"
           aria-label="Apartados del Manual"
         >
@@ -608,10 +623,10 @@ export function ManualSection({ activeSubTab, onChangeSubTab }: ManualSectionPro
                   onChangeSubTab(tab.id);
                   setEditingTextTab(null);
                 }}
-                className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition-all duration-150 whitespace-nowrap shrink-0 ${
+                className={`rounded-lg px-2.5 py-2 text-center text-xs font-semibold transition-all duration-150 whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'bg-[#D61F26] text-white border-b-2 border-[#FACC15]'
-                    : 'text-[#0F294A] hover:bg-[#FEF9C3] hover:text-[#0F294A]'
+                    ? 'bg-[#D61F26] text-white border-b-2 border-[#FACC15] shadow-2xs'
+                    : 'bg-slate-50/70 text-[#0F294A] hover:bg-[#FEF9C3] hover:text-[#0F294A]'
                 }`}
               >
                 {tab.label}
@@ -619,10 +634,10 @@ export function ManualSection({ activeSubTab, onChangeSubTab }: ManualSectionPro
             );
           })}
         </div>
-      </div>
+      </nav>
 
       {/* Contenido del subapartado activo con margen superior limpio para el acompañante */}
-      <div className="pt-16 sm:pt-20">
+      <div className="pt-14 sm:pt-18">
         {/* 1. Introducción */}
         {activeSubTab === 'introduccion' &&
           renderEditableProseCard(
@@ -947,28 +962,50 @@ export function ManualSection({ activeSubTab, onChangeSubTab }: ManualSectionPro
         </div>
       )}
 
-      {/* 3. Justificación */}
-      {activeSubTab === 'justificacion' &&
-        renderEditableProseCard(
-          'justificacion',
-          'Justificación',
-          'Importancia estratégica del bienestar, motivación, relaciones interpersonales e integración',
-          'yellow'
+        {/* 3. Responsables del Plan de Bienestar */}
+        {activeSubTab === 'responsables' && (
+          <ResponsablesPlanSection
+            embedded
+            onOpenManualTab={(tab) => onChangeSubTab(tab)}
+            onNavigateToProgramas={onNavigateToProgramas}
+          />
         )}
 
-      {/* 4. Alcance */}
-      {activeSubTab === 'alcance' &&
-        renderEditableProseCard(
-          'alcance',
-          'Alcance',
-          'Cobertura sobre colaboradores administrativos, operativos, logísticos y áreas de intervención',
-          'navy'
+        {/* 4. Alcance */}
+        {activeSubTab === 'alcance' &&
+          renderEditableProseCard(
+            'alcance',
+            'Alcance',
+            'Cobertura sobre colaboradores administrativos, operativos, logísticos y áreas de intervención',
+            'navy'
+          )}
+
+        {/* 5. Justificación */}
+        {activeSubTab === 'justificacion' &&
+          renderEditableProseCard(
+            'justificacion',
+            'Justificación',
+            'Importancia estratégica del bienestar, motivación, relaciones interpersonales e integración',
+            'yellow'
+          )}
+
+        {/* 6. Normograma */}
+        {activeSubTab === 'normograma' && <NormogramaManager />}
+
+        {/* 7. Flujograma del Plan de Bienestar */}
+        {activeSubTab === 'flujograma' && (
+          <FlujogramaSection embedded onOpenMatriz={() => onChangeSubTab('matriz')} />
         )}
 
-      {/* 5. Normograma */}
-      {activeSubTab === 'normograma' && <NormogramaManager />}
+        {/* 8. Matriz Detallada del Plan de Bienestar */}
+        {activeSubTab === 'matriz' && (
+          <MatrizDetalladaSection
+            embedded
+            onOpenFlowchart={() => onChangeSubTab('flujograma')}
+          />
+        )}
 
-        {/* 6. Terminología */}
+        {/* 9. Terminología */}
         {activeSubTab === 'terminologia' && <TerminologiaManager />}
       </div>
     </div>

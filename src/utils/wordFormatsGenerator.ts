@@ -24,6 +24,7 @@ import {
 } from '../data/planBienestarData';
 import {
   BienestarState,
+  InformeResultadoActividad,
   ProgramaBienestar,
 } from '../types/bienestar';
 import {
@@ -433,12 +434,13 @@ function wrapInInstitutionalDocument(
   instrucciones: string,
   logoAsset: QualityLogoAsset | null,
   bodyChildren: (Paragraph | Table)[],
-  empresa = 'Frikaz S.A.S.'
+  empresa = 'Frikaz S.A.S.',
+  footerSubtitle = 'Formato Oficial Listo para Diligenciar'
 ): Document {
   return new Document({
     creator: empresa,
     title,
-    description: `${title} - Formato Institucional en Blanco - ${empresa}`,
+    description: `${title} - ${footerSubtitle} - ${empresa}`,
     styles: {
       default: {
         document: {
@@ -537,7 +539,7 @@ function wrapInInstitutionalDocument(
                 alignment: AlignmentType.CENTER,
                 children: [
                   new TextRun({
-                    text: `${empresa} · Plan Anual de Bienestar Social Laboral 2027 · Formato Oficial Listo para Diligenciar`,
+                    text: `${empresa} · Plan Anual de Bienestar Social Laboral 2027 · ${footerSubtitle}`,
                     font: FONT,
                     size: 18,
                     color: MUTED,
@@ -1400,6 +1402,293 @@ export async function generateWordFormatBlob(
       filename = '12_Registro_Convenios_2027_Frikaz.docx';
       break;
   }
+
+  const blob = await Packer.toBlob(doc);
+  return { blob, filename };
+}
+
+function buildInformeActividadEspecificaBody(
+  actividad: ProgramaBienestar,
+  empresa: string,
+  informe?: InformeResultadoActividad
+): (Paragraph | Table)[] {
+  const PENDING = 'Pendiente de diligenciamiento';
+  const PENDING_LONG =
+    'Pendiente de diligenciamiento.\n\n(Espacio editable para redactar de manera clara y detallada la información correspondiente a esta actividad).';
+
+  const valOrPending = (val?: string | null, long = false) => {
+    const clean = (val ?? '').trim();
+    if (clean) return clean;
+    return long ? PENDING_LONG : PENDING;
+  };
+
+  const numOrPending = (val?: number | null) => {
+    if (val === null || val === undefined || Number.isNaN(val)) {
+      return PENDING;
+    }
+    return String(val);
+  };
+
+  const horarioText = informe
+    ? informe.horaInicio || informe.horaFin
+      ? `Inicio: ${informe.horaInicio || 'Pendiente'}   |   Finalización: ${informe.horaFin || 'Pendiente'}`
+      : PENDING
+    : 'Inicio: ____:____   |   Finalización: ____:____   (Pendiente de diligenciamiento)';
+
+  const aprobacionNombre = informe?.aprobacionGerenteNombre?.trim() || '';
+  const aprobacionCargo = informe?.aprobacionGerenteCargo?.trim() || `Gerente — ${empresa}`;
+  const aprobacionFecha = informe?.aprobacionFecha?.trim() || '____ / ____ / 2027';
+  const firmaTexto = informe?.firmaGerente?.trim() || '';
+
+  return [
+    sectionTitle('1. Identificación institucional y datos de realización'),
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      layout: TableLayoutType.FIXED,
+      rows: [
+        new TableRow({
+          cantSplit: true,
+          children: [
+            cell('1. Nombre de la empresa', { widthPct: 36, bold: true, fill: ZEBRA, color: NAVY }),
+            cell(empresa, { widthPct: 64, bold: true }),
+          ],
+        }),
+        new TableRow({
+          cantSplit: true,
+          children: [
+            cell('2. Programa o dimensión de bienestar', { widthPct: 36, bold: true, fill: ZEBRA, color: NAVY }),
+            cell(
+              `${informe?.nombrePrograma || actividad.nombrePrograma} — Dimensión ${informe?.dimension || actividad.dimension}`,
+              { widthPct: 64 }
+            ),
+          ],
+        }),
+        new TableRow({
+          cantSplit: true,
+          children: [
+            cell('3. Nombre de la actividad', { widthPct: 36, bold: true, fill: ZEBRA, color: NAVY }),
+            cell(informe?.actividadNombre || actividad.actividad, { widthPct: 64, bold: true }),
+          ],
+        }),
+        new TableRow({
+          cantSplit: true,
+          children: [
+            cell('4. Fecha de realización', { widthPct: 36, bold: true, fill: ZEBRA, color: NAVY }),
+            cell(valOrPending(informe?.fechaRealizacion), { widthPct: 64 }),
+          ],
+        }),
+        new TableRow({
+          cantSplit: true,
+          children: [
+            cell('5. Hora de inicio y finalización', { widthPct: 36, bold: true, fill: ZEBRA, color: NAVY }),
+            cell(horarioText, { widthPct: 64 }),
+          ],
+        }),
+        new TableRow({
+          cantSplit: true,
+          children: [
+            cell('6. Lugar de realización', { widthPct: 36, bold: true, fill: ZEBRA, color: NAVY }),
+            cell(valOrPending(informe?.lugarRealizacion), { widthPct: 64 }),
+          ],
+        }),
+        new TableRow({
+          cantSplit: true,
+          children: [
+            cell('7. Responsable', { widthPct: 36, bold: true, fill: ZEBRA, color: NAVY }),
+            cell(informe?.responsable || actividad.responsable || 'Gerente', { widthPct: 64, bold: true }),
+          ],
+        }),
+        new TableRow({
+          cantSplit: true,
+          children: [
+            cell('8. Objetivo de la actividad', { widthPct: 36, bold: true, fill: ZEBRA, color: NAVY }),
+            cell(informe?.objetivoActividad || actividad.objetivo, { widthPct: 64 }),
+          ],
+        }),
+      ],
+    }),
+
+    sectionTitle('2. Cobertura y desarrollo de la actividad'),
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      layout: TableLayoutType.FIXED,
+      rows: [
+        new TableRow({
+          cantSplit: true,
+          children: [
+            cell('10. Número de trabajadores convocados', { widthPct: 50, bold: true, fill: ZEBRA, color: NAVY }),
+            cell(numOrPending(informe?.numeroConvocados), { widthPct: 50 }),
+          ],
+        }),
+        new TableRow({
+          cantSplit: true,
+          children: [
+            cell('11. Número de trabajadores participantes', { widthPct: 50, bold: true, fill: ZEBRA, color: NAVY }),
+            cell(numOrPending(informe?.numeroParticipantes), { widthPct: 50 }),
+          ],
+        }),
+        new TableRow({
+          cantSplit: true,
+          children: [
+            cell('9. Descripción del desarrollo (cómo se llevó a cabo la actividad)', {
+              colSpan: 2,
+              widthPct: 100,
+              header: true,
+            }),
+          ],
+        }),
+        new TableRow({
+          children: [
+            cell(valOrPending(informe?.descripcionDesarrollo, true), {
+              colSpan: 2,
+              widthPct: 100,
+              size: 22,
+            }),
+          ],
+        }),
+      ],
+    }),
+
+    sectionTitle('3. Resultados, cumplimiento y análisis de mejora'),
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      layout: TableLayoutType.FIXED,
+      rows: [
+        new TableRow({
+          cantSplit: true,
+          children: [
+            cell('12. Resultados obtenidos', { colSpan: 2, widthPct: 100, header: true }),
+          ],
+        }),
+        new TableRow({
+          children: [
+            cell(valOrPending(informe?.resultadosObtenidos, true), {
+              colSpan: 2,
+              widthPct: 100,
+              size: 22,
+            }),
+          ],
+        }),
+        new TableRow({
+          cantSplit: true,
+          children: [
+            cell('13. Nivel de cumplimiento del objetivo', { widthPct: 36, bold: true, fill: ZEBRA, color: NAVY }),
+            cell(valOrPending(informe?.nivelCumplimientoObjetivo), { widthPct: 64 }),
+          ],
+        }),
+        new TableRow({
+          cantSplit: true,
+          children: [
+            cell('14. Dificultades o situaciones presentadas', { colSpan: 2, widthPct: 100, header: true }),
+          ],
+        }),
+        new TableRow({
+          children: [
+            cell(valOrPending(informe?.dificultadesPresentadas, true), {
+              colSpan: 2,
+              widthPct: 100,
+              size: 22,
+            }),
+          ],
+        }),
+        new TableRow({
+          cantSplit: true,
+          children: [
+            cell('15. Observaciones y oportunidades de mejora', { colSpan: 2, widthPct: 100, header: true }),
+          ],
+        }),
+        new TableRow({
+          children: [
+            cell(valOrPending(informe?.observacionesMejora, true), {
+              colSpan: 2,
+              widthPct: 100,
+              size: 22,
+            }),
+          ],
+        }),
+        new TableRow({
+          cantSplit: true,
+          children: [
+            cell('16. Conclusiones', { colSpan: 2, widthPct: 100, header: true }),
+          ],
+        }),
+        new TableRow({
+          children: [
+            cell(valOrPending(informe?.conclusiones, true), {
+              colSpan: 2,
+              widthPct: 100,
+              size: 22,
+            }),
+          ],
+        }),
+      ],
+    }),
+
+    sectionTitle('4. Firma y aprobación de la Gerente'),
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      layout: TableLayoutType.FIXED,
+      rows: [
+        new TableRow({
+          cantSplit: true,
+          children: [
+            cell(
+              `17. Firma / Espacio de aprobación de la Gerente\n\n` +
+                `Nombre de la Gerente: ${aprobacionNombre || '___________________________ (Pendiente de diligenciamiento)'}\n` +
+                `Cargo: ${aprobacionCargo}\n` +
+                `Fecha de aprobación: ${aprobacionFecha}\n` +
+                `Firma / Constancia de aprobación: ${firmaTexto || '___________________________ (Pendiente de firma)'}`,
+              { widthPct: 100, fill: ZEBRA, size: 22 }
+            ),
+          ],
+        }),
+      ],
+    }),
+  ];
+}
+
+/**
+ * Genera el formato Word (.docx) editable del Informe de Resultados de una actividad específica.
+ * Si no se pasa un informe registrado, genera la plantilla editable con los datos de ejecución
+ * claramente marcados como "Pendiente de diligenciamiento" (sin inventar datos).
+ */
+export async function generateInformeActividadWordBlob(
+  actividad: ProgramaBienestar,
+  state: BienestarState,
+  informeRegistrado?: InformeResultadoActividad
+): Promise<{ blob: Blob; filename: string }> {
+  const logoAsset = await loadInstitutionalQualityLogo();
+  const empresa = state.planGeneral.empresa || 'Frikaz S.A.S.';
+  const actSlug = (actividad.actividad || 'actividad')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_|_$/g, '')
+    .slice(0, 32);
+
+  const docTitle = `Informe de Resultados de la Actividad: ${actividad.actividad}`;
+  const instructions = informeRegistrado
+    ? `Registro correspondiente a la Ejecución #${informeRegistrado.numeroEjecucion} (${informeRegistrado.fechaRealizacion || 'fecha pendiente'}). Verifique los datos registrados, complete cualquier campo pendiente y recabe la firma de aprobación de la Gerente.`
+    : 'Formato editable institucional en blanco para la actividad seleccionada. Diligencie únicamente los hechos reales verificados tras su ejecución (fecha, horarios, lugar, desarrollo, asistentes reales, resultados, dificultades, oportunidades de mejora, conclusiones y aprobación de la Gerente).';
+
+  const footerSubtitle = informeRegistrado
+    ? `Informe de Resultados de Actividad · Ejecución #${informeRegistrado.numeroEjecucion}`
+    : 'Formato Editable de Informe de Resultados de Actividad';
+
+  const doc = wrapInInstitutionalDocument(
+    docTitle,
+    instructions,
+    logoAsset,
+    buildInformeActividadEspecificaBody(actividad, empresa, informeRegistrado),
+    empresa,
+    footerSubtitle
+  );
+
+  const dateSuffix = informeRegistrado?.fechaRealizacion
+    ? `_${informeRegistrado.fechaRealizacion.replace(/[^0-9-]+/g, '')}`
+    : '';
+  const filename = `Informe_Resultados_${actSlug}${dateSuffix}_Frikaz.docx`;
 
   const blob = await Packer.toBlob(doc);
   return { blob, filename };

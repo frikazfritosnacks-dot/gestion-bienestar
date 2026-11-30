@@ -4,15 +4,12 @@ import {
   ArrowLeft,
   BookOpen,
   CheckCircle2,
-  FileSpreadsheet,
-  GitFork,
   HeartHandshake,
   Home,
   Info,
   Menu,
   RefreshCw,
   Sparkles,
-  UserCheck,
   X,
 } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
@@ -21,9 +18,6 @@ import { DimensionBienestar, ManualSubSectionId, SectionId } from './types/biene
 import { CoverPortada } from './components/sections/CoverPortada';
 import { InicioSection } from './components/sections/InicioSection';
 import { ManualSection } from './components/sections/ManualSection';
-import { ResponsablesPlanSection } from './components/sections/ResponsablesPlanSection';
-import { MatrizDetalladaSection } from './components/sections/MatrizDetalladaSection';
-import { FlujogramaSection } from './components/sections/FlujogramaSection';
 import {
   PlanSubTab,
   ProgramasBienestarSection,
@@ -37,7 +31,8 @@ import {
 const FRIKAZ_LOGO_URL = '/assets/aistudio/image_44eb546f.png';
 
 /**
- * Menú principal ÚNICO: cada apartado aparece exactamente una sola vez.
+ * Menú principal ÚNICO y despejado: únicamente Inicio, Manual de Bienestar y Programas de Bienestar
+ * (junto con el Logo Frikaz S.A.S. y Portada en la barra superior).
  */
 const MENU_ITEMS: Array<{
   id: SectionId;
@@ -45,28 +40,15 @@ const MENU_ITEMS: Array<{
   icon: typeof Home;
 }> = [
   { id: 'inicio', label: 'Inicio', icon: Home },
-  { id: 'manual', label: 'Manual', icon: BookOpen },
-  { id: 'responsables', label: 'Responsables', icon: UserCheck },
-  { id: 'matriz', label: 'Matriz Detallada', icon: FileSpreadsheet },
-  { id: 'flujograma', label: 'Flujograma', icon: GitFork },
+  { id: 'manual', label: 'Manual de Bienestar', icon: BookOpen },
   { id: 'programas', label: 'Programas de Bienestar', icon: HeartHandshake },
 ];
-
-const SECTION_TITLES: Record<SectionId, string> = {
-  inicio: 'Inicio',
-  manual: 'Manual',
-  responsables: 'Responsables del Plan',
-  matriz: 'Matriz Detallada',
-  flujograma: 'Flujograma',
-  programas: 'Programas de Bienestar',
-};
 
 function AppShell() {
   const {
     state,
     saveStatus,
     saveError,
-    lastSavedAt,
     retrySave,
     toasts,
     dismissToast,
@@ -144,42 +126,31 @@ function AppShell() {
             transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
             className="min-h-screen bg-[#F8FAFC] text-[#0F294A] flex flex-col"
           >
-            {/* Menú principal único sin duplicaciones */}
+            {/* Barra de navegación superior limpia y equilibrada */}
             <header className="sticky top-0 z-30 border-b-2 border-[#FACC15] bg-white/95 backdrop-blur-xs">
-              <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-                {/* Marca oficial Frikaz S.A.S. */}
-                <div className="flex items-center gap-3 min-w-0">
-                  <button
-                    type="button"
-                    data-piggy-walk-nav="true"
-                    onClick={(e) => handleWalkNavigate(e, 'inicio')}
-                    className="flex items-center gap-2.5 shrink-0 rounded-xl px-1.5 py-1 transition-transform hover:scale-[1.02] cursor-pointer"
-                    aria-label="Frikaz S.A.S. Inicio"
-                  >
-                    <img
-                      src={FRIKAZ_LOGO_URL}
-                      alt="Logo oficial Frikaz S.A.S."
-                      className="h-10 w-auto object-contain"
-                      referrerPolicy="no-referrer"
-                    />
-                    <span className="font-display text-sm font-extrabold text-[#D61F26] whitespace-nowrap">
-                      Frikaz S.A.S.
-                    </span>
-                  </button>
+              <div className="mx-auto flex h-16 sm:h-[68px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+                {/* 1. Logo oficial Frikaz S.A.S. */}
+                <button
+                  type="button"
+                  data-piggy-walk-nav="true"
+                  onClick={(e) => handleWalkNavigate(e, 'inicio')}
+                  className="flex items-center gap-3 shrink-0 rounded-xl px-1.5 py-1 transition-transform hover:scale-[1.02] cursor-pointer"
+                  aria-label="Frikaz S.A.S. Inicio"
+                >
+                  <img
+                    src={FRIKAZ_LOGO_URL}
+                    alt="Logo oficial Frikaz S.A.S."
+                    className="h-10 w-auto object-contain sm:h-11"
+                    referrerPolicy="no-referrer"
+                  />
+                  <span className="font-display text-base font-extrabold tracking-tight text-[#D61F26] whitespace-nowrap">
+                    Frikaz S.A.S.
+                  </span>
+                </button>
 
-                  {activeSection !== 'inicio' && (
-                    <div className="hidden sm:flex items-center gap-2 text-xs text-slate-400">
-                      <span aria-hidden="true">/</span>
-                      <span className="font-bold text-[#0F294A] whitespace-nowrap">
-                        {SECTION_TITLES[activeSection]}
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Navegación única en escritorio */}
+                {/* 2, 3 y 4. Navegación principal horizontal en escritorio */}
                 <nav
-                  className="hidden lg:flex items-center gap-1.5"
+                  className="hidden lg:flex items-center justify-center gap-4 xl:gap-7"
                   aria-label="Menú principal"
                 >
                   {MENU_ITEMS.map((item) => {
@@ -191,77 +162,40 @@ function AppShell() {
                         type="button"
                         data-piggy-walk-nav="true"
                         onClick={(e) => handleWalkNavigate(e, item.id)}
-                        className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                        className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                           active
                             ? 'bg-[#D61F26] text-white border-b-2 border-[#FACC15] shadow-xs'
                             : 'text-[#0F294A] hover:bg-[#FEF9C3]/80 hover:text-[#D61F26]'
                         }`}
                       >
                         <Icon
-                          className={`h-4 w-4 ${active ? 'text-[#FACC15]' : 'text-[#0F294A]/70'}`}
+                          className={`h-4 w-4 shrink-0 ${active ? 'text-[#FACC15]' : 'text-[#0F294A]/75'}`}
                         />
-                        {item.label}
+                        <span>{item.label}</span>
                       </button>
                     );
                   })}
                 </nav>
 
-                {/* Botón de portada, estado real de guardado y menú móvil */}
-                <div className="flex items-center gap-2 shrink-0">
-                  {saveStatus === 'saving' && (
-                    <span
-                      data-save-status="saving"
-                      aria-live="polite"
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-900 whitespace-nowrap"
-                    >
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#D61F26] animate-pulse" />
-                      Guardando...
-                    </span>
-                  )}
-                  {saveStatus === 'saved' && (
-                    <span
-                      data-save-status="saved"
-                      aria-live="polite"
-                      title={
-                        lastSavedAt
-                          ? `Último guardado confirmado: ${new Date(lastSavedAt).toLocaleTimeString('es-CO')}`
-                          : 'Guardado confirmado'
-                      }
-                      className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 whitespace-nowrap"
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                      Guardado automático
-                    </span>
-                  )}
-                  {saveStatus === 'error' && (
-                    <button
-                      type="button"
-                      data-save-status="error"
-                      data-piggy-ignore="true"
-                      onClick={retrySave}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#FCA5A5] bg-[#FEF2F2] px-2.5 py-1 text-[11px] font-bold text-[#D61F26] hover:bg-[#FEE2E2] whitespace-nowrap cursor-pointer"
-                    >
-                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                      <span>Error al guardar · Reintentar</span>
-                    </button>
-                  )}
-
+                {/* 5. Portada (escritorio) + botón de menú compacto en tabletas y celulares */}
+                <div className="flex items-center gap-2.5 shrink-0">
                   <button
                     type="button"
                     onClick={() => setShowCover(true)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-[#0F294A] hover:border-[#0F294A] whitespace-nowrap shrink-0 cursor-pointer"
+                    className="hidden lg:inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-[#0F294A] transition-colors hover:border-[#D61F26] hover:text-[#D61F26] whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <Sparkles className="h-3.5 w-3.5 text-[#D61F26]" />
-                    Portada
+                    <Sparkles className="h-4 w-4 shrink-0 text-[#D61F26]" />
+                    <span>Portada</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setMobileMenuOpen(true)}
-                    className="rounded-xl border border-slate-200 p-2 text-[#0F294A] hover:bg-[#FEF9C3] lg:hidden"
-                    aria-label="Abrir menú"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-[#0F294A] hover:bg-[#FEF9C3] lg:hidden cursor-pointer"
+                    aria-label="Abrir menú de navegación"
                   >
-                    <Menu className="h-4 w-4" />
+                    <Menu className="h-4 w-4 shrink-0" />
+                    <span className="hidden sm:inline">Menú</span>
                   </button>
                 </div>
               </div>
@@ -324,7 +258,7 @@ function AppShell() {
                             type="button"
                             data-piggy-walk-nav="true"
                             onClick={(e) => handleWalkNavigate(e, item.id)}
-                            className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-bold ${
+                            className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-bold cursor-pointer ${
                               active
                                 ? 'bg-[#D61F26] text-white border-b-2 border-[#FACC15]'
                                 : 'text-[#0F294A] hover:bg-[#FEF9C3]/70'
@@ -337,6 +271,20 @@ function AppShell() {
                           </button>
                         );
                       })}
+
+                      <div className="pt-2 border-t border-slate-100">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMobileMenuOpen(false);
+                            setShowCover(true);
+                          }}
+                          className="flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-bold text-[#0F294A] hover:border-[#D61F26] hover:text-[#D61F26] cursor-pointer"
+                        >
+                          <Sparkles className="h-4 w-4 text-[#D61F26]" />
+                          Portada
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -368,34 +316,21 @@ function AppShell() {
                   transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
                 >
                   {activeSection === 'inicio' && (
-                    <InicioSection onSelectSection={(sec) => handleNavigate(sec)} />
+                    <InicioSection onSelectSection={(sec, tab) => handleNavigate(sec, tab)} />
                   )}
 
                   {activeSection === 'manual' && (
                     <ManualSection
                       activeSubTab={manualSubTab}
                       onChangeSubTab={(tab) => setManualSubTab(tab)}
-                    />
-                  )}
-
-                  {activeSection === 'responsables' && (
-                    <ResponsablesPlanSection
-                      onNavigate={(sec, subTab) => {
-                        if (sec === 'programas' && subTab) {
+                      onNavigateToProgramas={(subTab) => {
+                        if (subTab) {
                           setProgramasSubTab(subTab);
                           setProgramasActividadId(null);
                         }
-                        handleNavigate(sec);
+                        handleNavigate('programas');
                       }}
                     />
-                  )}
-
-                  {activeSection === 'matriz' && (
-                    <MatrizDetalladaSection onOpenFlowchart={() => handleNavigate('flujograma')} />
-                  )}
-
-                  {activeSection === 'flujograma' && (
-                    <FlujogramaSection onOpenMatriz={() => handleNavigate('matriz')} />
                   )}
 
                   {activeSection === 'programas' && (

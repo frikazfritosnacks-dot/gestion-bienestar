@@ -1,17 +1,14 @@
-export type SectionId =
-  | 'inicio'
-  | 'manual'
-  | 'responsables'
-  | 'matriz'
-  | 'flujograma'
-  | 'programas';
+export type SectionId = 'inicio' | 'manual' | 'programas';
 
 export type ManualSubSectionId =
   | 'introduccion'
   | 'objetivos'
-  | 'justificacion'
+  | 'responsables'
   | 'alcance'
+  | 'justificacion'
   | 'normograma'
+  | 'flujograma'
+  | 'matriz'
   | 'terminologia';
 
 export type JerarquiaNormativa =
@@ -374,6 +371,54 @@ export interface RegistroSeguimiento {
   evidenciasFotograficas: EvidenciaFotografica[];
 }
 
+export interface InformeResultadoActividad {
+  id: string;
+  numeroEjecucion: number;
+  actividadId: string;
+  empresa: string;
+  nombrePrograma: string;
+  dimension: DimensionBienestar | string;
+  actividadNombre: string;
+  anio: string;
+  fechaRealizacion: string;
+  horaInicio: string;
+  horaFin: string;
+  lugarRealizacion: string;
+  responsable: string;
+  objetivoActividad: string;
+  descripcionDesarrollo: string;
+  numeroConvocados: number | null;
+  numeroParticipantes: number | null;
+  resultadosObtenidos: string;
+  nivelCumplimientoObjetivo: string;
+  dificultadesPresentadas: string;
+  observacionesMejora: string;
+  conclusiones: string;
+  aprobacionGerenteNombre: string;
+  aprobacionGerenteCargo: string;
+  aprobacionFecha: string;
+  firmaGerente: string;
+  fechaHoraRegistro: string;
+  ultimaActualizacionAt?: string;
+}
+
+export interface EvidenciaFotograficaActividad {
+  id: string;
+  actividadId: string;
+  actividadNombre: string;
+  nombrePrograma: string;
+  dimension: DimensionBienestar | string;
+  anio: string;
+  informeId?: string;
+  fechaEjecucion?: string;
+  nombreArchivo: string;
+  tipoArchivo: 'image/jpeg' | 'image/png';
+  tamanoBytes: number;
+  descripcion: string;
+  fechaCarga: string;
+  dataUrl: string;
+}
+
 export interface BienestarState {
   manualContentVersion?: number;
   manual: ManualData;
@@ -389,6 +434,8 @@ export interface BienestarState {
   listasAsistencia: ListaAsistenciaActividad[];
   convenios: ConvenioItem[];
   seguimiento: RegistroSeguimiento[];
+  informesActividad: InformeResultadoActividad[];
+  evidenciasActividad: EvidenciaFotograficaActividad[];
   lastUpdated: string;
   wordSync?: WordSyncInfo;
 }

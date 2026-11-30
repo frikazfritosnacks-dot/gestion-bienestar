@@ -20,6 +20,7 @@ import {
 import { useBienestar } from '../../context/BienestarContext';
 import { DIMENSIONES_BIENESTAR } from '../../data/planBienestarData';
 import { EstadoAprobacion, EstadoEjecucion, ProgramaBienestar } from '../../types/bienestar';
+import { ActividadInformesYEvidencias } from './ActividadInformesYEvidencias';
 
 interface ActividadFichaDetailProps {
   actividad: ProgramaBienestar;
@@ -124,6 +125,14 @@ export function ActividadFichaDetail({
             <ClipboardList className="h-4 w-4 text-[#0F294A]" />
             Ir a Lista de Asistencia ({asistentesCount})
           </button>
+          <a
+            href="#apartado-informe-resultados"
+            data-piggy-submodule="true"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-[#0F294A] hover:bg-slate-50 cursor-pointer"
+          >
+            <FileText className="h-4 w-4 text-[#D61F26]" />
+            Informe y Evidencias
+          </a>
           <button
             type="button"
             onClick={() => {
@@ -413,6 +422,9 @@ export function ActividadFichaDetail({
           </div>
         </section>
       </div>
+
+      {/* Apartados independientes de Informe de Resultados (.docx + historial) y Evidencias Fotográficas */}
+      <ActividadInformesYEvidencias actividad={actividad} />
 
       {/* Modal limpio de edición completa */}
       {editing && (

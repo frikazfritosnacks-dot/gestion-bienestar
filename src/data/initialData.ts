@@ -8,7 +8,7 @@ import {
   RESPUESTAS_ENCUESTAS_INICIALES,
 } from './planBienestarData';
 
-export const CURRENT_MANUAL_CONTENT_VERSION = 4;
+export const CURRENT_MANUAL_CONTENT_VERSION = 5;
 
 export const INITIAL_BIENESTAR_STATE: BienestarState = {
   manualContentVersion: CURRENT_MANUAL_CONTENT_VERSION,
@@ -66,67 +66,67 @@ export const INITIAL_BIENESTAR_STATE: BienestarState = {
   responsablesPlan: {
     cargoPrincipal: 'Gerente',
     alcanceResponsabilidad:
-      'En coherencia con la estructura organizacional de Frikaz S.A.S. (10 trabajadores), la Gerente ejerce como única responsable principal de todas las actividades del Plan de Bienestar Social Laboral 2027, asumiendo su planeación, aprobación, ejecución, seguimiento y evaluación integral.',
+      'En coherencia con la estructura organizacional de Frikaz S.A.S. (10 colaboradores), la Gerente ejerce como única responsable principal frente al Plan de Bienestar Social Laboral 2027, liderando su planificación, aprobación, ejecución, verificación de resultados y mejora continua.',
     responsabilidades: [
       {
         id: 'resp-1',
         numero: 1,
-        texto: 'Diagnosticar las necesidades de los trabajadores.',
-        apartadoRelacionado: 'Matriz Detallada · Etapa anual de diagnóstico',
+        texto: 'Planificación y coordinación integral de las actividades del Plan de Bienestar Social Laboral.',
+        apartadoRelacionado: 'Matriz Detallada · Diagnóstico y Planeación',
       },
       {
         id: 'resp-2',
         numero: 2,
-        texto: 'Estructurar los programas de bienestar.',
-        apartadoRelacionado: 'Programas de Bienestar · 8 Dimensiones y 9 Fichas',
+        texto: 'Revisión y aprobación del cronograma anual de actividades.',
+        apartadoRelacionado: 'Programas de Bienestar · Cronograma y Gantt 2027',
       },
       {
         id: 'resp-3',
         numero: 3,
-        texto: 'Organizar el cronograma anual.',
-        apartadoRelacionado: 'Cronograma y Diagrama de Gantt 2027',
+        texto: 'Gestión y aprobación de los recursos y del presupuesto general del plan.',
+        apartadoRelacionado: 'Programas de Bienestar · Presupuesto General 2027',
       },
       {
         id: 'resp-4',
         numero: 4,
-        texto: 'Definir y aprobar el presupuesto.',
-        apartadoRelacionado: 'Presupuesto General 2027',
+        texto: 'Búsqueda y gestión de convenios institucionales con entidades aliadas.',
+        apartadoRelacionado: 'Programas de Bienestar · Convenios y Alianzas',
       },
       {
         id: 'resp-5',
         numero: 5,
-        texto: 'Coordinar y supervisar la ejecución de cada actividad.',
-        apartadoRelacionado: 'Fichas de Actividades y Listas de Asistencia',
+        texto: 'Coordinación operativa de la ejecución de cada actividad programada.',
+        apartadoRelacionado: 'Programas de Bienestar · 8 Dimensiones y 9 Fichas',
       },
       {
         id: 'resp-6',
         numero: 6,
-        texto: 'Gestionar posibles convenios o apoyos con entidades externas.',
-        apartadoRelacionado: 'Convenios y Alianzas Estratégicas',
+        texto: 'Verificación de la convocatoria y participación de los trabajadores.',
+        apartadoRelacionado: 'Programas de Bienestar · Registro de Asistencia',
       },
       {
         id: 'resp-7',
         numero: 7,
-        texto: 'Comunicar e invitar a los trabajadores a participar en las actividades.',
-        apartadoRelacionado: 'Matriz Detallada · Convocatoria e Invitaciones',
+        texto: 'Revisión de los informes de resultados y evidencias fotográficas de las actividades.',
+        apartadoRelacionado: 'Programas de Bienestar · Informes y Evidencias',
       },
       {
         id: 'resp-8',
         numero: 8,
-        texto: 'Hacer seguimiento al cumplimiento de las acciones programadas.',
-        apartadoRelacionado: 'Seguimiento e Indicadores',
+        texto: 'Seguimiento periódico al cumplimiento de los objetivos del plan.',
+        apartadoRelacionado: 'Programas de Bienestar · Seguimiento e Indicadores',
       },
       {
         id: 'resp-9',
         numero: 9,
-        texto: 'Evaluar los resultados y la satisfacción de los trabajadores.',
-        apartadoRelacionado: 'Encuestas de Satisfacción y Consolidado',
+        texto: 'Evaluación de los resultados y del nivel de satisfacción de los trabajadores.',
+        apartadoRelacionado: 'Programas de Bienestar · Registro de Encuestas',
       },
       {
         id: 'resp-10',
         numero: 10,
-        texto: 'Realizar ajustes o mejoras para fortalecer el plan de bienestar.',
-        apartadoRelacionado: 'Plan de Mejora Continua y Cierre Anual',
+        texto: 'Identificación e implementación de oportunidades de mejora para fortalecer el plan.',
+        apartadoRelacionado: 'Flujograma del Plan · Cierre y Mejora Continua',
       },
     ],
   },
@@ -879,4 +879,6 @@ export const INITIAL_BIENESTAR_STATE: BienestarState = {
   listasAsistencia: LISTAS_ASISTENCIA_INICIALES,
   convenios: CONVENIOS_INICIALES,
   seguimiento: [],
+  informesActividad: [],
+  evidenciasActividad: [],
 };

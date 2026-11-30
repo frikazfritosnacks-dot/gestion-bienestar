@@ -10,43 +10,51 @@ import {
   X,
 } from 'lucide-react';
 import { useBienestar } from '../../context/BienestarContext';
-import { ResponsablesPlanData, SectionId } from '../../types/bienestar';
+import { ManualSubSectionId, ResponsablesPlanData } from '../../types/bienestar';
 import { PlanSubTab } from './ProgramasBienestarSection';
 import { requestPiggyWalkAndNavigate } from '../mascot/WalkingPiggyCompanion';
 import { ChipHeaderAccent } from '../ui/ChipGraphics';
 
 interface ResponsablesPlanSectionProps {
-  onNavigate?: (section: SectionId, tab?: PlanSubTab) => void;
+  embedded?: boolean;
+  onOpenManualTab?: (tab: ManualSubSectionId) => void;
+  onNavigateToProgramas?: (tab?: PlanSubTab) => void;
 }
 
-function getTargetRouteForResponsibility(
-  numero: number
-): { section: SectionId; tab?: PlanSubTab; label: string } {
+type ResponsibilityTarget =
+  | { kind: 'manual'; tab: ManualSubSectionId; label: string }
+  | { kind: 'programas'; tab: PlanSubTab; label: string };
+
+function getTargetRouteForResponsibility(numero: number): ResponsibilityTarget {
   switch (numero) {
     case 1:
-      return { section: 'matriz', label: 'Ver etapa diagnóstica en Matriz' };
+      return { kind: 'manual', tab: 'matriz', label: 'Ver planeación en Matriz' };
     case 2:
-      return { section: 'programas', tab: 'actividades', label: 'Ir a Dimensiones y Fichas' };
+      return { kind: 'programas', tab: 'cronograma', label: 'Ir a Cronograma y Gantt 2027' };
     case 3:
-      return { section: 'programas', tab: 'cronograma', label: 'Ir a Cronograma y Gantt 2027' };
+      return { kind: 'programas', tab: 'presupuesto', label: 'Ir a Presupuesto General 2027' };
     case 4:
-      return { section: 'programas', tab: 'presupuesto', label: 'Ir a Presupuesto General 2027' };
+      return { kind: 'programas', tab: 'convenios', label: 'Ir a Convenios y Alianzas' };
     case 5:
-      return { section: 'programas', tab: 'asistencia', label: 'Ir a Registro de Asistencia' };
+      return { kind: 'programas', tab: 'actividades', label: 'Ir a Dimensiones y Fichas' };
     case 6:
-      return { section: 'programas', tab: 'convenios', label: 'Ir a Convenios y Alianzas' };
+      return { kind: 'programas', tab: 'asistencia', label: 'Ir a Registro de Asistencia' };
     case 7:
-      return { section: 'matriz', label: 'Ver convocatoria en Matriz' };
+      return { kind: 'programas', tab: 'actividades', label: 'Ir a Informes y Evidencias' };
     case 8:
-      return { section: 'programas', tab: 'seguimiento', label: 'Ir a Seguimiento e Indicadores' };
+      return { kind: 'programas', tab: 'seguimiento', label: 'Ir a Seguimiento e Indicadores' };
     case 9:
-      return { section: 'programas', tab: 'registroEncuestas', label: 'Ir a Registro de Encuestas' };
+      return { kind: 'programas', tab: 'registroEncuestas', label: 'Ir a Registro de Encuestas' };
     default:
-      return { section: 'flujograma', label: 'Ver cierre y mejora en Flujograma' };
+      return { kind: 'manual', tab: 'flujograma', label: 'Ver cierre y mejora en Flujograma' };
   }
 }
 
-export function ResponsablesPlanSection({ onNavigate }: ResponsablesPlanSectionProps) {
+export function ResponsablesPlanSection({
+  embedded = false,
+  onOpenManualTab,
+  onNavigateToProgramas,
+}: ResponsablesPlanSectionProps) {
   const { state, updateResponsablesPlan } = useBienestar();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<ResponsablesPlanData>(state.responsablesPlan);
@@ -74,10 +82,11 @@ export function ResponsablesPlanSection({ onNavigate }: ResponsablesPlanSectionP
 
   return (
     <div className="space-y-6">
-      {/* Encabezado principal del módulo */}
+      {/* Encabezado principal del apartado */}
       <section
-        data-module-surface="true"
-        data-piggy-context="responsables"
+        data-submodule-surface="true"
+        data-module-surface={embedded ? undefined : 'true'}
+        data-piggy-context="manual:responsables"
         className="relative overflow-hidden rounded-2xl border border-[#FCA5A5] bg-white p-6 sm:p-8 shadow-xs"
       >
         <div className="absolute inset-x-0 top-0 flex h-2">
@@ -94,12 +103,13 @@ export function ResponsablesPlanSection({ onNavigate }: ResponsablesPlanSectionP
               </span>
               <ChipHeaderAccent className="hidden sm:inline-flex" />
             </div>
-            <h1 className="font-display text-2xl font-extrabold text-[#0F294A] sm:text-3xl">
-              Responsables del Plan de Bienestar
-            </h1>
-            <p className="text-sm leading-relaxed text-slate-600 sm:text-base">
-              Definición única y coherente de la conducción organizacional del Plan de Bienestar
-              Social Laboral de Frikaz S.A.S. (10 colaboradores).
+            <h2 className="font-display text-xl font-extrabold uppercase tracking-tight text-[#0F294A] sm:text-2xl">
+              RESPONSABLES DEL PLAN DE BIENESTAR
+            </h2>
+            <p className="text-sm leading-relaxed text-slate-600">
+              Para Frikaz S.A.S., la responsable de la planificación, coordinación, supervisión y
+              seguimiento de todas las actividades es la <strong>Gerente</strong>, garantizando
+              coherencia con los objetivos y la Matriz Detallada del Plan de Bienestar Social Laboral.
             </p>
           </div>
 
@@ -137,7 +147,7 @@ export function ResponsablesPlanSection({ onNavigate }: ResponsablesPlanSectionP
 
           <div className="lg:col-span-8 rounded-2xl border border-[#FDE047] bg-[#FFFBEB] p-5 flex flex-col justify-center space-y-2">
             <h3 className="text-xs font-extrabold uppercase tracking-wide text-[#D61F26]">
-              Alcance organizacional de la responsabilidad
+              Responsabilidad general frente al Plan de Bienestar
             </h3>
             <p className="text-sm leading-relaxed text-[#0F294A]">
               {state.responsablesPlan.alcanceResponsabilidad}
@@ -292,17 +302,22 @@ export function ResponsablesPlanSection({ onNavigate }: ResponsablesPlanSectionP
                     </div>
                   </div>
 
-                  {onNavigate && (
+                  {(onOpenManualTab || onNavigateToProgramas) && (
                     <div className="mt-4 flex items-center justify-between border-t border-slate-200/80 pt-3">
                       <span className="text-[11px] font-bold text-slate-500">
                         Responsable: <strong className="text-[#0F294A]">{state.responsablesPlan.cargoPrincipal}</strong>
                       </span>
                       <button
                         type="button"
-                        data-piggy-walk-nav="true"
+                        data-piggy-submodule={target.kind === 'manual' ? 'true' : undefined}
+                        data-piggy-walk-nav={target.kind === 'programas' ? 'true' : undefined}
                         onClick={(e) => {
                           requestPiggyWalkAndNavigate(e.currentTarget);
-                          onNavigate(target.section, target.tab);
+                          if (target.kind === 'manual') {
+                            onOpenManualTab?.(target.tab);
+                          } else {
+                            onNavigateToProgramas?.(target.tab);
+                          }
                         }}
                         className="inline-flex items-center gap-1 text-xs font-bold text-[#D61F26] hover:text-[#0F294A] cursor-pointer"
                       >

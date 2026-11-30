@@ -1331,15 +1331,7 @@ export async function generateManualWordBlob(state: BienestarState): Promise<Blo
                 ),
               ])),
 
-          // 4. Alcance
-          apaHeading1('Alcance'),
-          ...alcanceParagraphs,
-
-          // 5. Justificación
-          apaHeading1('Justificación'),
-          ...justParagraphs,
-
-          // 5b. Responsables del Plan de Bienestar
+          // 3. Responsables del Plan de Bienestar
           apaHeading1('Responsables del Plan de Bienestar'),
           apaNarrativeParagraph(
             `Cargo principal: ${state.responsablesPlan.cargoPrincipal}. ${state.responsablesPlan.alcanceResponsabilidad}`
@@ -1347,6 +1339,14 @@ export async function generateManualWordBlob(state: BienestarState): Promise<Blo
           ...state.responsablesPlan.responsabilidades.map((r) =>
             apaNarrativeParagraph(`${r.numero}. ${r.texto}`, { after: 50 })
           ),
+
+          // 4. Alcance
+          apaHeading1('Alcance'),
+          ...alcanceParagraphs,
+
+          // 5. Justificación
+          apaHeading1('Justificación'),
+          ...justParagraphs,
 
           // 6. Normograma
           apaHeading1('Normograma', true),

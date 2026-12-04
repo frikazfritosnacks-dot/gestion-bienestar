@@ -3,6 +3,7 @@ import {
   BienestarState,
   ConvenioItem,
   EvidenciaFotograficaActividad,
+  InformeFinalPlan,
   InformeResultadoActividad,
   ListaAsistenciaActividad,
   ManualData,
@@ -20,6 +21,7 @@ import {
   TerminoItem,
   WordSyncInfo,
 } from '../types/bienestar';
+import { createEmptyInformeFinalPlan } from '../utils/informeFinalHelpers';
 import {
   CURRENT_MANUAL_CONTENT_VERSION,
   INITIAL_BIENESTAR_STATE,
@@ -181,6 +183,9 @@ interface BienestarContextValue {
   ) => EvidenciaFotograficaActividad[];
   updateEvidenciaActividad: (evidencia: EvidenciaFotograficaActividad, opts?: MutationOptions) => void;
   deleteEvidenciaActividad: (id: string) => void;
+  // Modelo de Informe Final del Plan de Bienestar Social Laboral
+  updateInformeFinalPlan: (data: InformeFinalPlan, opts?: MutationOptions) => void;
+  resetInformeFinalPlan: () => void;
   // Backup & Reset
   resetToInitial: () => void;
   importState: (rawJson: string) => boolean;
@@ -531,6 +536,16 @@ function loadInitialState(): BienestarState {
       convenios: upgradedConvenios,
       informesActividad: Array.isArray(parsed.informesActividad) ? parsed.informesActividad : [],
       evidenciasActividad: Array.isArray(parsed.evidenciasActividad) ? parsed.evidenciasActividad : [],
+      informeFinalPlan: parsed.informeFinalPlan
+        ? {
+            ...createEmptyInformeFinalPlan(normalizeEmpresaName(parsed.informeFinalPlan.empresa)),
+            ...parsed.informeFinalPlan,
+            aspectosMejorar: Array.isArray(parsed.informeFinalPlan.aspectosMejorar) &&
+              parsed.informeFinalPlan.aspectosMejorar.length > 0
+              ? parsed.informeFinalPlan.aspectosMejorar
+              : createEmptyInformeFinalPlan().aspectosMejorar,
+          }
+        : createEmptyInformeFinalPlan('Frikaz S.A.S.'),
     };
     if (!merged.wordSync || needsV4Upgrade) {
       merged.wordSync = {
@@ -599,6 +614,9 @@ export function BienestarProvider({ children }: { children: React.ReactNode }) {
                 ? idbAppState.informesActividad
                 : prev.informesActividad,
               evidenciasActividad: prev.evidenciasActividad,
+              informeFinalPlan: idbAppState.informeFinalPlan
+                ? idbAppState.informeFinalPlan
+                : prev.informeFinalPlan,
             };
           }
           if (dbRecords) {
@@ -1753,6 +1771,30 @@ export function BienestarProvider({ children }: { children: React.ReactNode }) {
     notify('Evidencia fotográfica eliminada.', 'info');
   };
 
+  const updateInformeFinalPlan = (data: InformeFinalPlan, opts?: MutationOptions) => {
+    const stamped: InformeFinalPlan = {
+      ...data,
+      empresa: data.empresa?.trim() || 'Frikaz S.A.S.',
+      nombreInforme: data.nombreInforme?.trim() || 'Informe final del Plan de Bienestar',
+      responsable: data.responsable?.trim() || 'Gerente',
+      firmaCargo: data.firmaCargo?.trim() || 'Gerente',
+      updatedAt: new Date().toISOString(),
+    };
+    setState((prev) => touch(prev, { informeFinalPlan: stamped }));
+    if (!opts?.silent) {
+      notify('Cambios guardados en el Modelo de Informe Final del Plan de Bienestar.');
+    }
+  };
+
+  const resetInformeFinalPlan = () => {
+    setState((prev) =>
+      touch(prev, {
+        informeFinalPlan: createEmptyInformeFinalPlan(prev.planGeneral.empresa || 'Frikaz S.A.S.'),
+      })
+    );
+    notify('El Modelo de Informe Final ha sido restablecido completamente en blanco.', 'info');
+  };
+
   const resetToInitial = () => {
     setState(INITIAL_BIENESTAR_STATE);
     notify('Información restablecida a los documentos oficiales del Manual.', 'info');
@@ -1775,6 +1817,12 @@ export function BienestarProvider({ children }: { children: React.ReactNode }) {
         ...parsed,
         informesActividad: Array.isArray(parsed.informesActividad) ? parsed.informesActividad : [],
         evidenciasActividad: Array.isArray(parsed.evidenciasActividad) ? parsed.evidenciasActividad : [],
+        informeFinalPlan: parsed.informeFinalPlan
+          ? {
+              ...createEmptyInformeFinalPlan(),
+              ...parsed.informeFinalPlan,
+            }
+          : createEmptyInformeFinalPlan(),
         manualContentVersion: CURRENT_MANUAL_CONTENT_VERSION,
       });
       notify('Respaldo importado correctamente.');
@@ -1862,6 +1910,8 @@ export function BienestarProvider({ children }: { children: React.ReactNode }) {
         addEvidenciasActividad,
         updateEvidenciaActividad,
         deleteEvidenciaActividad,
+        updateInformeFinalPlan,
+        resetInformeFinalPlan,
         resetToInitial,
         importState,
         hasPendingWordSync,

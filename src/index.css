@@ -38,6 +38,10 @@
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
+
+  .font-institutional-serif {
+    font-family: "Times New Roman", Times, Georgia, serif;
+  }
 }
 
 @keyframes frikaz-chip-pop {

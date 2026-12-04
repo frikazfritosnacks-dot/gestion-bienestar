@@ -2102,6 +2102,7 @@ export async function downloadAllInstitutionalFormatsZip(state: BienestarState):
     { key: 'evidencias', folder: folders.seguimiento },
     { key: 'compromisos', folder: folders.seguimiento },
     { key: 'informe', folder: folders.evaluacion },
+    { key: 'informe_final', folder: folders.evaluacion },
     { key: 'mejora', folder: folders.evaluacion },
     { key: 'bonos', folder: folders.reconocimientos },
   ];

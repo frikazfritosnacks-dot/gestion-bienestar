@@ -419,6 +419,51 @@ export interface EvidenciaFotograficaActividad {
   dataUrl: string;
 }
 
+export interface AspectoMejorarItem {
+  id: string;
+  aspectoPorMejorar: string;
+  accionPropuesta: string;
+  responsable: string;
+  fechaPrevista: string;
+}
+
+export interface InformeFinalPlan {
+  codigo: string;
+  version: string;
+  fechaDocumento: string;
+  empresa: string;
+  nombreInforme: string;
+  vigenciaEvaluada: string;
+  fechaElaboracion: string;
+  responsable: string;
+  introduccion: string;
+  actividadesProgramadas: string;
+  actividadesRealizadas: string;
+  actividadesPendientes: string;
+  trabajadoresConvocados: string;
+  participacionesRegistradas: string;
+  eficaciaMetaEstablecida: string;
+  eficaciaAnalisisResultado: string;
+  presupuestoAprobado: string;
+  dineroUtilizado: string;
+  eficienciaMetaEstablecida: string;
+  eficienciaAnalisisResultado: string;
+  totalRespuestasValidas: string;
+  respuestasFavorables: string;
+  efectividadMetaEstablecida: string;
+  efectividadAnalisisResultado: string;
+  logrosAlcanzados: string;
+  dificultadesPresentadas: string;
+  aspectosMejorar: AspectoMejorarItem[];
+  conclusiones: string;
+  soportesEvidencias: string;
+  firmaNombre: string;
+  firmaCargo: string;
+  firmaConstancia: string;
+  firmaFecha: string;
+  updatedAt?: string;
+}
+
 export interface BienestarState {
   manualContentVersion?: number;
   manual: ManualData;
@@ -436,6 +481,7 @@ export interface BienestarState {
   seguimiento: RegistroSeguimiento[];
   informesActividad: InformeResultadoActividad[];
   evidenciasActividad: EvidenciaFotograficaActividad[];
+  informeFinalPlan: InformeFinalPlan;
   lastUpdated: string;
   wordSync?: WordSyncInfo;
 }

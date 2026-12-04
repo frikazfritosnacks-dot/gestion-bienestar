@@ -24,9 +24,14 @@ import {
 } from '../data/planBienestarData';
 import {
   BienestarState,
+  InformeFinalPlan,
   InformeResultadoActividad,
   ProgramaBienestar,
 } from '../types/bienestar';
+import {
+  computeInformeFinalIndicadores,
+  createEmptyInformeFinalPlan,
+} from './informeFinalHelpers';
 import {
   fitAspectDimensions,
   loadInstitutionalQualityLogo,
@@ -56,6 +61,7 @@ export type FormatoWordKey =
   | 'acta'
   | 'evidencias'
   | 'informe'
+  | 'informe_final'
   | 'mejora'
   | 'compromisos'
   | 'bonos'
@@ -1361,6 +1367,11 @@ export async function generateWordFormatBlob(
       );
       filename = '08_Informe_Resultados_2027_Frikaz.docx';
       break;
+    case 'informe_final':
+      return generateInformeFinalPlanWordBlob(
+        state,
+        createEmptyInformeFinalPlan(empresa)
+      );
     case 'mejora':
       doc = wrapInInstitutionalDocument(
         'Plan de Mejora Continua del Bienestar Laboral',
@@ -1692,4 +1703,723 @@ export async function generateInformeActividadWordBlob(
 
   const blob = await Packer.toBlob(doc);
   return { blob, filename };
+}
+
+function formalCell12pt(
+  text: string,
+  opts?: {
+    widthPct?: number;
+    colSpan?: number;
+    bold?: boolean;
+    header?: boolean;
+    align?: (typeof AlignmentType)[keyof typeof AlignmentType];
+    multilinePreserve?: boolean;
+  }
+): TableCell {
+  const lines = opts?.multilinePreserve ? text.split('\n') : [text];
+  return new TableCell({
+    columnSpan: opts?.colSpan,
+    width: opts?.widthPct ? { size: opts.widthPct, type: WidthType.PERCENTAGE } : undefined,
+    verticalAlign: VerticalAlign.CENTER,
+    shading: {
+      type: ShadingType.CLEAR,
+      color: 'auto',
+      fill: opts?.header ? 'F8FAFC' : 'FFFFFF',
+    },
+    margins: { top: 90, bottom: 90, left: 120, right: 120 },
+    borders: {
+      top: { style: BorderStyle.SINGLE, size: 4, color: '1E293B' },
+      bottom: { style: BorderStyle.SINGLE, size: opts?.header ? 8 : 4, color: '1E293B' },
+      left: { style: BorderStyle.SINGLE, size: 4, color: '1E293B' },
+      right: { style: BorderStyle.SINGLE, size: 4, color: '1E293B' },
+    },
+    children: lines.map(
+      (line) =>
+        new Paragraph({
+          alignment: opts?.align ?? AlignmentType.LEFT,
+          spacing: { line: BODY_LINE_SPACING, before: 0, after: 0 },
+          children: [
+            new TextRun({
+              text: line,
+              font: FONT,
+              size: 24, // 12pt Times New Roman
+              bold: opts?.bold || opts?.header,
+              color: TEXT,
+            }),
+          ],
+        })
+    ),
+  });
+}
+
+function formalSectionHeading12pt(text: string): Paragraph {
+  return new Paragraph({
+    heading: HeadingLevel.HEADING_2,
+    keepNext: true,
+    spacing: { line: BODY_LINE_SPACING, before: 200, after: 80 },
+    children: [
+      new TextRun({
+        text,
+        font: FONT,
+        size: 24, // 12pt Times New Roman negrita
+        bold: true,
+        color: TEXT,
+      }),
+    ],
+  });
+}
+
+function formalSubHeading12pt(text: string): Paragraph {
+  return new Paragraph({
+    keepNext: true,
+    spacing: { line: BODY_LINE_SPACING, before: 140, after: 60 },
+    children: [
+      new TextRun({
+        text,
+        font: FONT,
+        size: 24,
+        bold: true,
+        color: TEXT,
+      }),
+    ],
+  });
+}
+
+function buildWritableBox12pt(value: string, placeholderHint: string): Table {
+  const clean = value.trim();
+  const content = clean || `\n\n${placeholderHint}\n\n`;
+  return new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    layout: TableLayoutType.FIXED,
+    rows: [
+      new TableRow({
+        children: [
+          new TableCell({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            shading: { type: ShadingType.CLEAR, color: 'auto', fill: 'FFFFFF' },
+            margins: { top: 100, bottom: 100, left: 130, right: 130 },
+            borders: {
+              top: { style: BorderStyle.SINGLE, size: 4, color: '1E293B' },
+              bottom: { style: BorderStyle.SINGLE, size: 4, color: '1E293B' },
+              left: { style: BorderStyle.SINGLE, size: 4, color: '1E293B' },
+              right: { style: BorderStyle.SINGLE, size: 4, color: '1E293B' },
+            },
+            children: content.split('\n').map(
+              (line) =>
+                new Paragraph({
+                  alignment: AlignmentType.LEFT,
+                  spacing: { line: BODY_LINE_SPACING, before: 0, after: 40 },
+                  children: [
+                    new TextRun({
+                      text: line,
+                      font: FONT,
+                      size: 24, // 12pt Times New Roman
+                      italics: !clean && Boolean(line.trim()),
+                      color: clean ? TEXT : '64748B',
+                    }),
+                  ],
+                })
+            ),
+          }),
+        ],
+      }),
+    ],
+  });
+}
+
+/**
+ * Genera en formato Word (.docx) tamaño carta, Times New Roman 12 pt, fondo blanco,
+ * el Modelo de Informe Final del Plan de Bienestar Social Laboral de Frikaz S.A.S.
+ * Conserva exactamente la Caja de Calidad institucional (CÓDIGO, VERSIÓN y FECHA sin número de página).
+ */
+export async function generateInformeFinalPlanWordBlob(
+  state: BienestarState,
+  dataOverride?: InformeFinalPlan
+): Promise<{ blob: Blob; filename: string }> {
+  const logoAsset = await loadInstitutionalQualityLogo();
+  const data = dataOverride ?? state.informeFinalPlan ?? createEmptyInformeFinalPlan();
+  const empresa = data.empresa?.trim() || state.planGeneral.empresa || 'Frikaz S.A.S.';
+  const calc = computeInformeFinalIndicadores(data);
+
+  const hasEficaciaPartial =
+    Boolean(data.actividadesProgramadas.trim()) || Boolean(data.actividadesRealizadas.trim());
+  const eficaciaCellText =
+    calc.eficaciaValor !== null
+      ? calc.eficaciaTexto
+      : hasEficaciaPartial
+        ? 'Pendiente'
+        : '';
+
+  const hasEficienciaPartial =
+    Boolean(data.presupuestoAprobado.trim()) || Boolean(data.dineroUtilizado.trim());
+  const eficienciaCellText =
+    calc.eficienciaValor !== null
+      ? calc.eficienciaTexto
+      : hasEficienciaPartial
+        ? 'Pendiente'
+        : '';
+
+  const hasEfectividadPartial =
+    Boolean(data.totalRespuestasValidas.trim()) || Boolean(data.respuestasFavorables.trim());
+  const efectividadCellText =
+    calc.efectividadValor !== null
+      ? calc.efectividadTexto
+      : hasEfectividadPartial
+        ? 'Pendiente'
+        : '';
+
+  const mejorasRows =
+    Array.isArray(data.aspectosMejorar) && data.aspectosMejorar.length > 0
+      ? data.aspectosMejorar
+      : createEmptyInformeFinalPlan(empresa).aspectosMejorar;
+
+  const doc = new Document({
+    creator: empresa,
+    title: 'MODELO DE INFORME FINAL DEL PLAN DE BIENESTAR SOCIAL LABORAL',
+    description: `Modelo de Informe Final del Plan de Bienestar Social Laboral - ${empresa}`,
+    styles: {
+      default: {
+        document: {
+          run: {
+            font: FONT,
+            size: 24, // 12pt Times New Roman
+            color: TEXT,
+          },
+          paragraph: {
+            spacing: { line: BODY_LINE_SPACING, lineRule: 'auto' },
+          },
+        },
+        heading1: {
+          run: {
+            font: FONT,
+            size: 28,
+            bold: true,
+            color: TEXT,
+          },
+          paragraph: {
+            spacing: { line: BODY_LINE_SPACING, before: 140, after: 100 },
+          },
+        },
+        heading2: {
+          run: {
+            font: FONT,
+            size: 24,
+            bold: true,
+            color: TEXT,
+          },
+          paragraph: {
+            spacing: { line: BODY_LINE_SPACING, before: 180, after: 80 },
+          },
+        },
+      },
+      paragraphStyles: [
+        {
+          id: 'Normal',
+          name: 'Normal',
+          basedOn: 'Normal',
+          next: 'Normal',
+          run: {
+            font: FONT,
+            size: 24,
+            color: TEXT,
+          },
+          paragraph: {
+            spacing: { line: BODY_LINE_SPACING, lineRule: 'auto' },
+          },
+        },
+      ],
+    },
+    sections: [
+      {
+        properties: {
+          page: {
+            size: { width: 12240, height: 15840 }, // Tamaño carta (8.5 x 11 in)
+            margin: { top: MARGIN, bottom: MARGIN, left: MARGIN, right: MARGIN },
+          },
+        },
+        children: [
+          buildUniformQualityBox(
+            'MODELO DE INFORME FINAL DEL PLAN DE BIENESTAR SOCIAL LABORAL',
+            logoAsset,
+            {
+              empresa,
+              codigo: data.codigo || '',
+              version: data.version || '',
+              fecha: data.fechaDocumento || '',
+            }
+          ),
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            keepNext: true,
+            spacing: { line: BODY_LINE_SPACING, before: 200, after: 40 },
+            children: [
+              new TextRun({
+                text: 'MODELO DE INFORME FINAL DEL PLAN DE BIENESTAR SOCIAL LABORAL',
+                font: FONT,
+                size: 26, // 13pt Times New Roman negrita
+                bold: true,
+                color: TEXT,
+              }),
+            ],
+          }),
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            spacing: { line: BODY_LINE_SPACING, before: 0, after: 140 },
+            children: [
+              new TextRun({
+                text: empresa.toUpperCase(),
+                font: FONT,
+                size: 24,
+                bold: true,
+                color: TEXT,
+              }),
+            ],
+          }),
+
+          // 1. DATOS GENERALES
+          formalSectionHeading12pt('1. DATOS GENERALES'),
+          new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            layout: TableLayoutType.FIXED,
+            rows: [
+              new TableRow({
+                tableHeader: true,
+                cantSplit: true,
+                children: [
+                  formalCell12pt('Información', { widthPct: 38, header: true }),
+                  formalCell12pt('Registro', { widthPct: 62, header: true }),
+                ],
+              }),
+              new TableRow({
+                cantSplit: true,
+                children: [
+                  formalCell12pt('Empresa', { widthPct: 38, bold: true }),
+                  formalCell12pt(empresa, { widthPct: 62 }),
+                ],
+              }),
+              new TableRow({
+                cantSplit: true,
+                children: [
+                  formalCell12pt('Nombre del informe', { widthPct: 38, bold: true }),
+                  formalCell12pt(
+                    data.nombreInforme?.trim() || 'Informe final del Plan de Bienestar',
+                    { widthPct: 62 }
+                  ),
+                ],
+              }),
+              new TableRow({
+                cantSplit: true,
+                children: [
+                  formalCell12pt('Vigencia evaluada', { widthPct: 38, bold: true }),
+                  formalCell12pt(data.vigenciaEvaluada || '', { widthPct: 62 }),
+                ],
+              }),
+              new TableRow({
+                cantSplit: true,
+                children: [
+                  formalCell12pt('Fecha de elaboración', { widthPct: 38, bold: true }),
+                  formalCell12pt(data.fechaElaboracion || '', { widthPct: 62 }),
+                ],
+              }),
+              new TableRow({
+                cantSplit: true,
+                children: [
+                  formalCell12pt('Responsable', { widthPct: 38, bold: true }),
+                  formalCell12pt(data.responsable?.trim() || 'Gerente', { widthPct: 62 }),
+                ],
+              }),
+            ],
+          }),
+
+          // 2. INTRODUCCIÓN
+          formalSectionHeading12pt('2. INTRODUCCIÓN'),
+          buildWritableBox12pt(
+            data.introduccion || '',
+            'Espacio para explicar brevemente el propósito del informe y la importancia de evaluar el desarrollo del Plan de Bienestar.'
+          ),
+
+          // 3. RESUMEN DE LAS ACTIVIDADES
+          formalSectionHeading12pt('3. RESUMEN DE LAS ACTIVIDADES'),
+          new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            layout: TableLayoutType.FIXED,
+            rows: [
+              new TableRow({
+                tableHeader: true,
+                cantSplit: true,
+                children: [
+                  formalCell12pt('Concepto', { widthPct: 62, header: true }),
+                  formalCell12pt('Cantidad', {
+                    widthPct: 38,
+                    header: true,
+                    align: AlignmentType.CENTER,
+                  }),
+                ],
+              }),
+              new TableRow({
+                cantSplit: true,
+                children: [
+                  formalCell12pt('Actividades programadas', { widthPct: 62, bold: true }),
+                  formalCell12pt(data.actividadesProgramadas || '', {
+                    widthPct: 38,
+                    align: AlignmentType.CENTER,
+                  }),
+                ],
+              }),
+              new TableRow({
+                cantSplit: true,
+                children: [
+                  formalCell12pt('Actividades realizadas', { widthPct: 62, bold: true }),
+                  formalCell12pt(data.actividadesRealizadas || '', {
+                    widthPct: 38,
+                    align: AlignmentType.CENTER,
+                  }),
+                ],
+              }),
+              new TableRow({
+                cantSplit: true,
+                children: [
+                  formalCell12pt('Actividades pendientes', { widthPct: 62, bold: true }),
+                  formalCell12pt(data.actividadesPendientes || '', {
+                    widthPct: 38,
+                    align: AlignmentType.CENTER,
+                  }),
+                ],
+              }),
+              new TableRow({
+                cantSplit: true,
+                children: [
+                  formalCell12pt('Trabajadores convocados', { widthPct: 62, bold: true }),
+                  formalCell12pt(data.trabajadoresConvocados || '', {
+                    widthPct: 38,
+                    align: AlignmentType.CENTER,
+                  }),
+                ],
+              }),
+              new TableRow({
+                cantSplit: true,
+                children: [
+                  formalCell12pt('Participaciones registradas', { widthPct: 62, bold: true }),
+                  formalCell12pt(data.participacionesRegistradas || '', {
+                    widthPct: 38,
+                    align: AlignmentType.CENTER,
+                  }),
+                ],
+              }),
+            ],
+          }),
+
+          // 4. EVALUACIÓN DE LOS INDICADORES
+          formalSectionHeading12pt('4. EVALUACIÓN DE LOS INDICADORES'),
+
+          // 4.1 EFICACIA
+          formalSubHeading12pt('4.1. EFICACIA – ¿Se realizaron las actividades planeadas?'),
+          pText('Permite conocer qué porcentaje de las actividades programadas se llevó a cabo.'),
+          pText('Fórmula: Eficacia (%) = (Actividades realizadas / Actividades programadas) × 100', {
+            bold: true,
+          }),
+          new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            layout: TableLayoutType.FIXED,
+            rows: [
+              new TableRow({
+                cantSplit: true,
+                children: [
+                  formalCell12pt('Actividades programadas', { widthPct: 42, bold: true }),
+                  formalCell12pt(data.actividadesProgramadas || '', { widthPct: 58 }),
+                ],
+              }),
+              new TableRow({
+                cantSplit: true,
+                children: [
+                  formalCell12pt('Actividades realizadas', { widthPct: 42, bold: true }),
+                  formalCell12pt(data.actividadesRealizadas || '', { widthPct: 58 }),
+                ],
+              }),
+              new TableRow({
+                cantSplit: true,
+                children: [
+                  formalCell12pt('Resultado', { widthPct: 42, bold: true }),
+                  formalCell12pt(eficaciaCellText, { widthPct: 58, bold: Boolean(eficaciaCellText) }),
+                ],
+              }),
+              new TableRow({
+                cantSplit: true,
+                children: [
+                  formalCell12pt('Meta establecida', { widthPct: 42, bold: true }),
+                  formalCell12pt(data.eficaciaMetaEstablecida || '', { widthPct: 58 }),
+                ],
+              }),
+              new TableRow({
+                children: [
+                  formalCell12pt('Análisis del resultado', { widthPct: 42, bold: true }),
+                  formalCell12pt(data.eficaciaAnalisisResultado || '\n\n', {
+                    widthPct: 58,
+                    multilinePreserve: true,
+                  }),
+                ],
+              }),
+            ],
+          }),
+
+          // 4.2 EFICIENCIA
+          formalSubHeading12pt('4.2. EFICIENCIA – ¿Se utilizaron adecuadamente los recursos?'),
+          pText('Permite revisar cómo se administró el presupuesto destinado a las actividades.'),
+          pText(
+            'Fórmula propuesta: Eficiencia presupuestal (%) = (Presupuesto aprobado / Dinero utilizado) × 100',
+            { bold: true }
+          ),
+          pText(
+            'Nota aclaratoria: El resultado debe interpretarse teniendo en cuenta las actividades realizadas y los recursos utilizados. Gastar menos no significa automáticamente ser más eficiente.',
+            { italic: true }
+          ),
+          new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            layout: TableLayoutType.FIXED,
+            rows: [
+              new TableRow({
+                cantSplit: true,
+                children: [
+                  formalCell12pt('Presupuesto aprobado', { widthPct: 42, bold: true }),
+                  formalCell12pt(data.presupuestoAprobado || '', { widthPct: 58 }),
+                ],
+              }),
+              new TableRow({
+                cantSplit: true,
+                children: [
+                  formalCell12pt('Dinero utilizado', { widthPct: 42, bold: true }),
+                  formalCell12pt(data.dineroUtilizado || '', { widthPct: 58 }),
+                ],
+              }),
+              new TableRow({
+                cantSplit: true,
+                children: [
+                  formalCell12pt('Resultado', { widthPct: 42, bold: true }),
+                  formalCell12pt(eficienciaCellText, {
+                    widthPct: 58,
+                    bold: Boolean(eficienciaCellText),
+                  }),
+                ],
+              }),
+              new TableRow({
+                cantSplit: true,
+                children: [
+                  formalCell12pt('Meta establecida', { widthPct: 42, bold: true }),
+                  formalCell12pt(data.eficienciaMetaEstablecida || '', { widthPct: 58 }),
+                ],
+              }),
+              new TableRow({
+                children: [
+                  formalCell12pt('Análisis del resultado', { widthPct: 42, bold: true }),
+                  formalCell12pt(data.eficienciaAnalisisResultado || '\n\n', {
+                    widthPct: 58,
+                    multilinePreserve: true,
+                  }),
+                ],
+              }),
+            ],
+          }),
+
+          // 4.3 EFECTIVIDAD
+          formalSubHeading12pt(
+            '4.3. EFECTIVIDAD – ¿Las actividades aportaron al bienestar de los trabajadores?'
+          ),
+          pText(
+            'Permite conocer la satisfacción de los trabajadores y su percepción sobre las actividades realizadas.'
+          ),
+          pText(
+            'Fórmula: Efectividad (%) = (Respuestas favorables / Total de respuestas válidas) × 100',
+            { bold: true }
+          ),
+          new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            layout: TableLayoutType.FIXED,
+            rows: [
+              new TableRow({
+                cantSplit: true,
+                children: [
+                  formalCell12pt('Total de respuestas válidas', { widthPct: 42, bold: true }),
+                  formalCell12pt(data.totalRespuestasValidas || '', { widthPct: 58 }),
+                ],
+              }),
+              new TableRow({
+                cantSplit: true,
+                children: [
+                  formalCell12pt('Respuestas favorables', { widthPct: 42, bold: true }),
+                  formalCell12pt(data.respuestasFavorables || '', { widthPct: 58 }),
+                ],
+              }),
+              new TableRow({
+                cantSplit: true,
+                children: [
+                  formalCell12pt('Resultado', { widthPct: 42, bold: true }),
+                  formalCell12pt(efectividadCellText, {
+                    widthPct: 58,
+                    bold: Boolean(efectividadCellText),
+                  }),
+                ],
+              }),
+              new TableRow({
+                cantSplit: true,
+                children: [
+                  formalCell12pt('Meta establecida', { widthPct: 42, bold: true }),
+                  formalCell12pt(data.efectividadMetaEstablecida || '', { widthPct: 58 }),
+                ],
+              }),
+              new TableRow({
+                children: [
+                  formalCell12pt('Análisis del resultado', { widthPct: 42, bold: true }),
+                  formalCell12pt(data.efectividadAnalisisResultado || '\n\n', {
+                    widthPct: 58,
+                    multilinePreserve: true,
+                  }),
+                ],
+              }),
+            ],
+          }),
+
+          // 5. CONSOLIDADO DE LOS INDICADORES
+          formalSectionHeading12pt('5. CONSOLIDADO DE LOS INDICADORES'),
+          new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            layout: TableLayoutType.FIXED,
+            rows: [
+              new TableRow({
+                tableHeader: true,
+                cantSplit: true,
+                children: [
+                  formalCell12pt('Indicador', { widthPct: 24, header: true }),
+                  formalCell12pt('Aspecto evaluado', { widthPct: 48, header: true }),
+                  formalCell12pt('Resultado', {
+                    widthPct: 28,
+                    header: true,
+                    align: AlignmentType.CENTER,
+                  }),
+                ],
+              }),
+              new TableRow({
+                cantSplit: true,
+                children: [
+                  formalCell12pt('Eficacia', { widthPct: 24, bold: true }),
+                  formalCell12pt('Cumplimiento de las actividades.', { widthPct: 48 }),
+                  formalCell12pt(eficaciaCellText, {
+                    widthPct: 28,
+                    align: AlignmentType.CENTER,
+                    bold: Boolean(eficaciaCellText),
+                  }),
+                ],
+              }),
+              new TableRow({
+                cantSplit: true,
+                children: [
+                  formalCell12pt('Eficiencia', { widthPct: 24, bold: true }),
+                  formalCell12pt('Aprovechamiento de los recursos.', { widthPct: 48 }),
+                  formalCell12pt(eficienciaCellText, {
+                    widthPct: 28,
+                    align: AlignmentType.CENTER,
+                    bold: Boolean(eficienciaCellText),
+                  }),
+                ],
+              }),
+              new TableRow({
+                cantSplit: true,
+                children: [
+                  formalCell12pt('Efectividad', { widthPct: 24, bold: true }),
+                  formalCell12pt('Aporte al bienestar de los trabajadores.', { widthPct: 48 }),
+                  formalCell12pt(efectividadCellText, {
+                    widthPct: 28,
+                    align: AlignmentType.CENTER,
+                    bold: Boolean(efectividadCellText),
+                  }),
+                ],
+              }),
+            ],
+          }),
+
+          // 6. LOGROS ALCANZADOS
+          formalSectionHeading12pt('6. LOGROS ALCANZADOS'),
+          buildWritableBox12pt(
+            data.logrosAlcanzados || '',
+            'Espacio para describir los principales logros del Plan de Bienestar.'
+          ),
+
+          // 7. DIFICULTADES PRESENTADAS
+          formalSectionHeading12pt('7. DIFICULTADES PRESENTADAS'),
+          buildWritableBox12pt(
+            data.dificultadesPresentadas || '',
+            'Espacio para registrar las dificultades que se presentaron durante el desarrollo de las actividades.'
+          ),
+
+          // 8. ASPECTOS POR MEJORAR
+          formalSectionHeading12pt('8. ASPECTOS POR MEJORAR'),
+          new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            layout: TableLayoutType.FIXED,
+            rows: [
+              new TableRow({
+                tableHeader: true,
+                cantSplit: true,
+                children: [
+                  formalCell12pt('Aspecto por mejorar', { widthPct: 30, header: true }),
+                  formalCell12pt('Acción propuesta', { widthPct: 34, header: true }),
+                  formalCell12pt('Responsable', { widthPct: 18, header: true }),
+                  formalCell12pt('Fecha prevista', {
+                    widthPct: 18,
+                    header: true,
+                    align: AlignmentType.CENTER,
+                  }),
+                ],
+              }),
+              ...mejorasRows.map(
+                (row) =>
+                  new TableRow({
+                    cantSplit: true,
+                    children: [
+                      formalCell12pt(row.aspectoPorMejorar || '', { widthPct: 30 }),
+                      formalCell12pt(row.accionPropuesta || '', { widthPct: 34 }),
+                      formalCell12pt(row.responsable?.trim() || 'Gerente', { widthPct: 18 }),
+                      formalCell12pt(row.fechaPrevista || '', {
+                        widthPct: 18,
+                        align: AlignmentType.CENTER,
+                      }),
+                    ],
+                  })
+              ),
+            ],
+          }),
+
+          // 9. CONCLUSIONES
+          formalSectionHeading12pt('9. CONCLUSIONES'),
+          buildWritableBox12pt(
+            data.conclusiones || '',
+            'Espacio para presentar la valoración general del desarrollo del Plan de Bienestar.'
+          ),
+
+          // 10. SOPORTES Y EVIDENCIAS
+          formalSectionHeading12pt('10. SOPORTES Y EVIDENCIAS'),
+          buildWritableBox12pt(
+            data.soportesEvidencias || '',
+            'Espacio para relacionar los informes de actividades, registros de asistencia, encuestas, fotografías y soportes presupuestales.'
+          ),
+
+          // 11. FIRMA DEL RESPONSABLE
+          formalSectionHeading12pt('11. FIRMA DEL RESPONSABLE'),
+          pText(
+            `Nombre: ${data.firmaNombre?.trim() || '__________________________________'}`
+          ),
+          pText(`Cargo: ${data.firmaCargo?.trim() || 'Gerente'}`),
+          pText(
+            `Firma: ${data.firmaConstancia?.trim() || '___________________________________'}`
+          ),
+          pText(`Fecha: ${data.firmaFecha?.trim() || '___________________________________'}`),
+        ],
+      },
+    ],
+  });
+
+  const blob = await Packer.toBlob(doc);
+  return {
+    blob,
+    filename: '13_Modelo_Informe_Final_Plan_Bienestar_Frikaz.docx',
+  };
 }

@@ -183,7 +183,7 @@ export function ProgramasBienestarSection({
             <p className="text-sm leading-relaxed text-slate-600 sm:text-base">
               {state.planGeneral.nombrePrograma}: 8 dimensiones del bienestar, 9 actividades
               estructuradas para 10 trabajadores, presupuesto MiPyme 2027, cronograma y Diagrama de
-              Gantt (enero a diciembre de 2027), encuestas, asistencia, convenios y 24 formatos
+              Gantt (enero a diciembre de 2027), encuestas, asistencia, convenios y 25 formatos
               institucionales en Word y Excel.
             </p>
           </div>

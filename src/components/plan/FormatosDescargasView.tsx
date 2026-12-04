@@ -26,6 +26,7 @@ import {
 import { FormatoWordKey, generateWordFormatBlob } from '../../utils/wordFormatsGenerator';
 import { ConfirmModal } from '../ui/ConfirmModal';
 import { InstitutionalQualityBox } from '../ui/InstitutionalQualityBox';
+import { ModeloInformeFinalView } from './ModeloInformeFinalView';
 
 type CategoriaFormato =
   | 'Planificación'
@@ -88,6 +89,15 @@ const CATALOGO_FORMATOS: FormatoCatalogItem[] = [
   { id: 'x-seg', categoria: 'Seguimiento', tipo: 'excel', key: 'seguimiento', titulo: 'Seguimiento de ejecución de actividades', descripcion: 'Estado, cumplimiento promedio (=AVERAGE), metas y evidencias.' },
   { id: 'x-evid', categoria: 'Seguimiento', tipo: 'excel', key: 'control_evidencias', titulo: 'Control de evidencias', descripcion: 'Seguimiento de archivo y % de verificación documental (=COUNTIF).' },
   // Evaluación
+  {
+    id: 'w-inf-final',
+    categoria: 'Evaluación',
+    tipo: 'word',
+    key: 'informe_final',
+    titulo: 'Modelo de Informe Final del Plan de Bienestar Social Laboral',
+    descripcion:
+      'Plantilla en blanco con evaluación de eficacia, eficiencia y efectividad, caja de calidad institucional, cálculo automático al diligenciar y descarga en Word (.docx).',
+  },
   { id: 'w-inf', categoria: 'Evaluación', tipo: 'word', key: 'informe', titulo: 'Formato de informe de resultados', descripcion: 'Informe ejecutivo en blanco con indicadores y espacio de conclusiones.' },
   { id: 'w-mej', categoria: 'Evaluación', tipo: 'word', key: 'mejora', titulo: 'Formato de plan de mejora', descripcion: 'Acciones correctivas y preventivas en blanco derivadas de evaluaciones.' },
   { id: 'x-ind', categoria: 'Evaluación', tipo: 'excel', key: 'indicadores', titulo: 'Indicadores de cumplimiento del Plan de Bienestar', descripcion: 'Tablero integral en blanco de asistencia, satisfacción y ejecución.' },
@@ -110,6 +120,7 @@ export function FormatosDescargasView() {
   );
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [showModeloInformeFinal, setShowModeloInformeFinal] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const visibleItems =
@@ -177,6 +188,14 @@ export function FormatosDescargasView() {
     e.target.value = '';
   };
 
+  if (showModeloInformeFinal) {
+    return (
+      <ModeloInformeFinalView
+        onBack={() => setShowModeloInformeFinal(false)}
+      />
+    );
+  }
+
   return (
     <div className="space-y-7">
       {/* Encabezado de Formatos Institucionales en Blanco + Botón ZIP */}
@@ -188,7 +207,7 @@ export function FormatosDescargasView() {
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl space-y-1.5">
             <p className="text-xs font-extrabold tracking-wide text-[#D61F26]">
-              12 FORMATOS WORD (.DOCX) + 12 FORMATOS EXCEL (.XLSX) · 100% EN BLANCO Y EDITABLES
+              13 FORMATOS WORD (.DOCX) + 12 FORMATOS EXCEL (.XLSX) · 100% EN BLANCO Y EDITABLES
             </p>
             <h2 className="font-display text-2xl font-extrabold text-[#0F294A]">
               Formatos institucionales en blanco
@@ -201,18 +220,30 @@ export function FormatosDescargasView() {
             </p>
           </div>
 
-          <button
-            type="button"
-            data-piggy-ignore="true"
-            onClick={handleDownloadZip}
-            disabled={loadingId !== null}
-            className="inline-flex items-center gap-2.5 self-start rounded-xl bg-[#D61F26] border-b-4 border-[#FACC15] px-6 py-3.5 text-sm font-extrabold text-white shadow-md transition-all hover:bg-[#B3161C] hover:-translate-y-0.5 disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <FolderArchive className="h-5 w-5 text-[#FACC15]" />
-            {loadingId === 'zip'
-              ? 'EMPAQUETANDO TODOS LOS FORMATOS...'
-              : 'Descargar todos los formatos (.ZIP)'}
-          </button>
+          <div className="flex flex-col gap-2.5 sm:flex-row lg:flex-col shrink-0">
+            <button
+              type="button"
+              data-piggy-submodule="true"
+              onClick={() => setShowModeloInformeFinal(true)}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0F294A] border-b-4 border-[#FACC15] px-5 py-3 text-sm font-extrabold text-[#FACC15] shadow-md transition-all hover:bg-[#163A66] hover:-translate-y-0.5 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <BarChart3 className="h-4 w-4 text-[#FACC15]" />
+              Modelo de Informe Final del Plan
+            </button>
+
+            <button
+              type="button"
+              data-piggy-ignore="true"
+              onClick={handleDownloadZip}
+              disabled={loadingId !== null}
+              className="inline-flex items-center justify-center gap-2.5 rounded-xl bg-[#D61F26] border-b-4 border-[#FACC15] px-6 py-3.5 text-sm font-extrabold text-white shadow-md transition-all hover:bg-[#B3161C] hover:-translate-y-0.5 disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <FolderArchive className="h-5 w-5 text-[#FACC15]" />
+              {loadingId === 'zip'
+                ? 'EMPAQUETANDO TODOS LOS FORMATOS...'
+                : 'Descargar todos los formatos (.ZIP)'}
+            </button>
+          </div>
         </div>
 
         {/* Vista unificada de la Caja de Calidad institucional incluida en todos los formatos */}
@@ -346,24 +377,37 @@ export function FormatosDescargasView() {
                         <p className="text-xs leading-relaxed text-slate-600">{item.descripcion}</p>
                       </div>
 
-                      <button
-                        type="button"
-                        data-piggy-ignore="true"
-                        onClick={() => handleDownloadItem(item)}
-                        disabled={loadingId !== null}
-                        className={`inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-colors disabled:opacity-60 cursor-pointer ${
-                          isWord
-                            ? 'bg-[#D61F26] border-b-2 border-[#FACC15] text-white hover:bg-[#B3161C]'
-                            : 'bg-[#0F294A] border-b-2 border-[#FACC15] text-[#FACC15] hover:bg-[#163A66] hover:text-white'
-                        }`}
-                      >
-                        <Download className="h-4 w-4" />
-                        {isLoading
-                          ? 'Generando archivo...'
-                          : isWord
-                            ? 'Descargar Word (.docx)'
-                            : 'Descargar Excel (.xlsx)'}
-                      </button>
+                      <div className="space-y-2">
+                        {item.id === 'w-inf-final' && (
+                          <button
+                            type="button"
+                            data-piggy-submodule="true"
+                            onClick={() => setShowModeloInformeFinal(true)}
+                            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#0F294A] bg-[#0F294A] px-4 py-2.5 text-xs font-bold text-[#FACC15] transition-colors hover:bg-[#163A66] cursor-pointer"
+                          >
+                            <BarChart3 className="h-4 w-4" />
+                            Consultar / Diligenciar modelo
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          data-piggy-ignore="true"
+                          onClick={() => handleDownloadItem(item)}
+                          disabled={loadingId !== null}
+                          className={`inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-colors disabled:opacity-60 cursor-pointer ${
+                            isWord
+                              ? 'bg-[#D61F26] border-b-2 border-[#FACC15] text-white hover:bg-[#B3161C]'
+                              : 'bg-[#0F294A] border-b-2 border-[#FACC15] text-[#FACC15] hover:bg-[#163A66] hover:text-white'
+                          }`}
+                        >
+                          <Download className="h-4 w-4" />
+                          {isLoading
+                            ? 'Generando archivo...'
+                            : isWord
+                              ? 'Descargar Word (.docx)'
+                              : 'Descargar Excel (.xlsx)'}
+                        </button>
+                      </div>
                     </article>
                   );
                 })}

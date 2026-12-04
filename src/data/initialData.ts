@@ -1,4 +1,5 @@
 import { BienestarState } from '../types/bienestar';
+import { createEmptyInformeFinalPlan } from '../utils/informeFinalHelpers';
 import {
   ACTIVIDADES_INICIALES,
   CONVENIOS_INICIALES,
@@ -881,4 +882,5 @@ export const INITIAL_BIENESTAR_STATE: BienestarState = {
   seguimiento: [],
   informesActividad: [],
   evidenciasActividad: [],
+  informeFinalPlan: createEmptyInformeFinalPlan('Frikaz S.A.S.'),
 };
